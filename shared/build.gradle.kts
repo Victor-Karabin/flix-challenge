@@ -27,6 +27,9 @@ kotlin {
             )
             implementation(libs.koin.core)
         }
+        iosTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
         getByName("androidHostTest").dependencies {
             implementation(
                 project.dependencies

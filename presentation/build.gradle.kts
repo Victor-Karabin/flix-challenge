@@ -17,5 +17,9 @@ kotlin {
             api(libs.lifecycle.viewmodel)
             implementation(libs.compose.runtime.annotation)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.turbine)
+        }
     }
 }
