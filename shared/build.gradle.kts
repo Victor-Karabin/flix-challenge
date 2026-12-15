@@ -38,3 +38,33 @@ kotlin {
         }
     }
 }
+
+val headerFramework = kotlin
+    .iosSimulatorArm64()
+    .binaries
+    .getFramework("DEBUG")
+
+val verifySwiftHeaderIsSmall by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when the Shared header exposes Koin, kotlinx-datetime or kotlinx-serialization types."
+    dependsOn(headerFramework.linkTaskProvider)
+    val header = headerFramework.outputFile
+        .resolve("Headers/${headerFramework.baseName}.h")
+    commandLine(
+        "sh",
+        "-c",
+        "found=${"$"}(grep -oE 'Shared(Koin_core|Kotlinx_datetime|Kotlinx_serialization)[A-Za-z_]*' \"$1\" | sort -u | head -5); " +
+            "if [ -n \"${"$"}found\" ]; then echo \"The Shared header exposes: ${"$"}found\" >&2; exit 1; fi",
+        "verify",
+        header.absolutePath,
+    )
+}
+
+if (System
+        .getProperty("os.name")
+        .startsWith("Mac")
+) {
+    tasks.named("check") {
+        dependsOn(verifySwiftHeaderIsSmall)
+    }
+}

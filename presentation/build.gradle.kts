@@ -13,6 +13,9 @@ kotlin {
                     .platform(libs.koin.bom),
             )
             implementation(libs.koin.core)
+            implementation(libs.koin.core.viewmodel)
+            api(libs.lifecycle.viewmodel)
+            implementation(libs.compose.runtime.annotation)
         }
     }
 }
