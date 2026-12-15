@@ -4,7 +4,11 @@ import SwiftUI
 @main
 struct FlixApp: App {
     init() {
-        AppGraph.shared.start()
+        #if DEBUG
+        AppGraph.shared.start(isDebug: true)
+        #else
+        AppGraph.shared.start(isDebug: false)
+        #endif
     }
 
     var body: some Scene {

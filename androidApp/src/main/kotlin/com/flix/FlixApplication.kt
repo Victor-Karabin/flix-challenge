@@ -8,6 +8,6 @@ internal class FlixApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        AppGraph.start { androidContext(this@FlixApplication) }
+        AppGraph.start(isDebug = BuildConfig.DEBUG) { androidContext(this@FlixApplication) }
     }
 }

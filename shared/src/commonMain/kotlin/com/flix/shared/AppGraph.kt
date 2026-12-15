@@ -3,6 +3,7 @@
 package com.flix.shared
 
 import com.flix.application.di.applicationModule
+import com.flix.common.Logging
 import com.flix.data.di.dataModule
 import com.flix.presentation.di.presentationModule
 import org.koin.core.context.startKoin
@@ -14,10 +15,14 @@ import kotlin.native.HiddenFromObjC
 object AppGraph {
     internal val modules: List<Module> = listOf(applicationModule, dataModule, presentationModule)
 
-    fun start() = start {}
+    fun start(isDebug: Boolean) = start(isDebug) {}
 
     @HiddenFromObjC
-    fun start(config: KoinAppDeclaration) {
+    fun start(
+        isDebug: Boolean,
+        config: KoinAppDeclaration,
+    ) {
+        Logging.configure(isDebug)
         startKoin {
             config()
             modules(modules)
