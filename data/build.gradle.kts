@@ -9,6 +9,10 @@ plugins {
 
 kotlin {
     sourceSets {
+        matching { it.name.endsWith("Test") }.configureEach {
+            languageSettings.optIn("co.touchlab.kermit.ExperimentalKermitApi")
+        }
+
         commonMain.dependencies {
             implementation(project(":model"))
             implementation(project(":boundary"))
@@ -26,6 +30,11 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.kermit.test)
         }
     }
 }
