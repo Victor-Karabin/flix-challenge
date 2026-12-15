@@ -1,0 +1,23 @@
+build:
+  maxIssues: 0
+
+complexity:
+  LongParameterList:
+    active: false
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/androidHostTest/**', '**/iosTest/**']
+
+style:
+  MaxLineLength:
+    maxLineLength: 140
+  ForbiddenComment:
+    active: true
+  MagicNumber:
+    active: false
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewFontScale']
