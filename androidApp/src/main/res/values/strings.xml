@@ -7,7 +7,7 @@
     <string name="error_no_connection_title">No connection</string>
     <string name="error_no_connection_message">Check your internet connection and try again.</string>
     <string name="error_server_title">Timetable unavailable</string>
-    <string name="error_server_message">The timetable service didn\'t respond. Try again in a moment.</string>
+    <string name="error_server_message">The timetable isn\'t available right now. Try again in a moment.</string>
     <string name="error_unexpected_data_title">Can\'t show the timetable</string>
     <string name="error_unexpected_data_message">The timetable couldn\'t be read. Try again later.</string>
     <string name="refresh_error_no_connection">Couldn\'t refresh. Check your connection.</string>
