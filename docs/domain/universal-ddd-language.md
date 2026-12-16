@@ -15,13 +15,15 @@
 | Station time zone | The station's IANA zone; every time is shown in it | *local time* | `Station.timeZone` |
 | Default time zone | `Europe/Berlin`, used when the response has no valid zone | — | `StationConfig.defaultTimeZone` |
 | Device time zone | The phone's zone; never used for times | *local time* | — |
-| Timetable | A station's departures in the window, earliest first | *schedule*, *board* | `Timetable` |
+| Timetable | A station's departures in the window, earliest departure time first | *schedule*, *board* | `Timetable` |
 | Departure | One bus leaving the station; any field may be missing | *trip*, *item* | `Departure`, `DepartureId` |
 | Ride | The API's name for a departure; `data` only | — | `RideDto` |
 | Line code | The line's short code, e.g. `N160` | *line number* | `LineCode` |
 | Direction | Where the bus is heading | *destination* | `Direction` |
 | Scheduled time | The planned departure instant, UTC | *ETA* | `Departure.scheduledAt` |
-| Departure time | The scheduled time in the station's zone, `HH:mm` | *local time* | `Departure.timeAt(zone)`, `DepartureItem.time` |
+| Estimated time | The API's expected departure instant, UTC; may be missing | *delay*, *ETA* | `Departure.estimatedAt` |
+| Late | Estimated time in a later minute than the scheduled time, both read in the station's zone | *delayed* | `Departure.isLateAt(zone)`, `DepartureTime.Late` |
+| Departure time | The estimated time if late, else the scheduled time, in the station's zone, `HH:mm` | *local time* | `Departure.timeAt(zone)`, `DepartureItem.time` |
 | Time window | Now to now plus 2 hours | *range* | `TimeWindow` |
 | Timetable failure | No connection, server or unexpected data | *error code* | `TimetableFailure` |
 | Refresh | Load again on pull, keeping what is shown | *reload* | `TimetableIntent.Refresh` |
@@ -32,20 +34,21 @@
 | Entity | Identity | Behaviour |
 | --- | --- | --- |
 | Station | `StationId` | `timeZone` |
-| Departure | `DepartureId` | `timeAt(zone)` |
+| Departure | `DepartureId` | `isLateAt(zone)`, `departsAt(zone)`, `timeAt(zone)` |
 
 ## Aggregates
 
 | Aggregate | Invariants |
 | --- | --- |
-| `Timetable` | One station; departures sorted by scheduled time; no duplicates |
+| `Timetable` | One station; departures sorted by departure time; no duplicates |
 
 ## Domain Policies
 
 | Policy | Rule | Code |
 | --- | --- | --- |
 | Time window | Starts now, ends 2 hours later | `TimeWindow.startingAt(now)` |
-| Station time | Scheduled instant converted to the station's zone | `Departure.timeAt(zone)` |
+| Station time | Scheduled or estimated instant converted to the station's zone | `Departure.timeAt(zone)` |
+| Late | Estimated `HH:mm` later than scheduled `HH:mm` in the station's zone; the same or an earlier minute is on time | `Departure.isLateAt(zone)` |
 
 ## Ports
 
@@ -87,6 +90,8 @@ Loading, data and time cases are covered by tests; screen cases are checked by h
 - Data
   - Missing or wrong-typed ride fields — shown as "—"
   - Rides without a time — last
+  - Late rides scheduled before the window — shown at their estimated time, also past the window
+  - Missing, wrong-typed or unparsable estimate — on time
   - Rides with nothing to show — dropped
   - Duplicate ride ids — the first is kept
   - Missing or unknown station time zone — the default zone

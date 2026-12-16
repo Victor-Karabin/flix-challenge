@@ -83,6 +83,8 @@ iosApp         SwiftUI views, XCUITest
 
 - English only; dark theme on Android and iOS.
 - A missing line code, direction or time shows "—"; departures without a time go last.
+- A late bus shows its estimated time in red, the scheduled time struck through and a "Late"
+  label; the list is sorted by that time.
 - A missing station time zone falls back to `Europe/Berlin`.
 - A repeated ride id keeps the first ride.
 - A passed departure stays until the next refresh.
@@ -93,4 +95,3 @@ iosApp         SwiftUI views, XCUITest
 
 - The API key is embedded in the app binaries, as the specification requires a constant key.
 - A wrong device clock gives a wrong time window.
-- Times are scheduled times, so a delayed bus can show a time that has already passed.
