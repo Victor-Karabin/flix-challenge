@@ -51,7 +51,7 @@ class TimetableUiMapperTest {
         val item =
             TimetableUiMapper.item(departure = departure(id = "ride-9", line = null, direction = null, at = null), index = 3, zone = BERLIN)
 
-        assertEquals(expected = DepartureItem(key = "ride-9", lineCode = null, direction = null, time = null), actual = item)
+        assertEquals(expected = DepartureItem(key = "id:ride-9", lineCode = null, direction = null, time = null), actual = item)
     }
 
     @Test
@@ -63,6 +63,18 @@ class TimetableUiMapperTest {
                 TimetableUiMapper.item(departure = departure, index = index, zone = BERLIN).key
             }
 
-        assertEquals(expected = listOf("#0", "ride-1", "#2"), actual = keys)
+        assertEquals(expected = listOf("index:0", "id:ride-1", "index:2"), actual = keys)
+    }
+
+    @Test
+    fun `ride id that looks like an index key does not clash with it`() {
+        val departures = listOf(departure(id = "index:1"), departure(id = null))
+
+        val keys =
+            departures.mapIndexed { index, departure ->
+                TimetableUiMapper.item(departure = departure, index = index, zone = BERLIN).key
+            }
+
+        assertEquals(expected = 2, actual = keys.toSet().size)
     }
 }

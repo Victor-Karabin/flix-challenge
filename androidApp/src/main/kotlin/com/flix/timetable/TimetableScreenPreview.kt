@@ -16,15 +16,15 @@ import com.flix.ui.FlixTheme
 private class TimetableStateProvider : PreviewParameterProvider<TimetableUiState> {
     private val departures = TimetableContent.Departures(
         listOf(
-            DepartureItem(key = "1", lineCode = "N160", direction = "Trieste (Autostazione)", time = "21:30"),
+            DepartureItem(key = "id:1", lineCode = "N160", direction = "Trieste (Autostazione)", time = "21:30"),
             DepartureItem(
-                key = "2",
+                key = "id:2",
                 lineCode = "N171",
                 direction = "Kraków MDA Bus Station via Wrocław Central Bus Station, Katowice Sądowa and Częstochowa",
                 time = "22:40",
             ),
-            DepartureItem(key = "3", lineCode = "060", direction = "Hamburg ZOB", time = "00:15"),
-            DepartureItem(key = "#3", lineCode = null, direction = null, time = null),
+            DepartureItem(key = "id:3", lineCode = "060", direction = "Hamburg ZOB", time = "00:15"),
+            DepartureItem(key = "index:3", lineCode = null, direction = null, time = null),
         ),
     )
 

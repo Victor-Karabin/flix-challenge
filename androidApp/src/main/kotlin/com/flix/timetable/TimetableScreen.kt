@@ -92,7 +92,7 @@ internal fun TimetableScreen(
                         )
                     }
 
-                    TimetableContent.Empty -> EmptyContent()
+                    TimetableContent.Empty -> EmptyContent(onRefresh = { onIntent(TimetableIntent.Refresh) })
 
                     is TimetableContent.Error -> {
                         ErrorContent(

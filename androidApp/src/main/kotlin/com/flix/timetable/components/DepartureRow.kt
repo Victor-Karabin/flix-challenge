@@ -116,7 +116,7 @@ private fun DepartureRowPreview() {
         Surface {
             DepartureRow(
                 item = DepartureItem(
-                    key = "1",
+                    key = "id:1",
                     lineCode = "N160",
                     direction = "Trieste (Autostazione)",
                     time = "21:30",

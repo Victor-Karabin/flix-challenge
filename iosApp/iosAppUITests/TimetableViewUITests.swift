@@ -129,6 +129,7 @@ final class TimetableViewUITests: XCTestCase {
         let banner = app.staticTexts["Couldn't refresh. Check your connection."]
         XCTAssertTrue(banner.waitForNonExistence(timeout: timeout))
         XCTAssertTrue(row(containing: "N160").exists)
+        XCTAssertTrue(app.activityIndicators[TimetableIdentifier.refreshing.rawValue].waitForNonExistence(timeout: timeout))
     }
 
     @MainActor

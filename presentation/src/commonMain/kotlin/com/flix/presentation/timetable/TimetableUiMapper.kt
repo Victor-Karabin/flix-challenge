@@ -40,7 +40,7 @@ internal object TimetableUiMapper {
         index: Int,
         zone: TimeZone,
     ): DepartureItem = DepartureItem(
-        key = departure.id?.value ?: "#$index",
+        key = departure.id?.let { "id:${it.value}" } ?: "index:$index",
         lineCode = departure.lineCode?.value,
         direction = departure.direction?.value,
         time = departure

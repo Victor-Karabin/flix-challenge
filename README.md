@@ -52,7 +52,8 @@ xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "id
 
 `check` runs the shared unit tests on the JVM and, on a Mac, the iOS simulator, plus detekt and
 ktlint, and verifies that release builds contain no test fakes. Tests need no API key. CI runs
-the same on every pull request and push to `main`.
+the same on every pull request and push to `main`. CI also runs the Android UI tests on an
+emulator.
 
 ## Architecture
 
@@ -92,3 +93,4 @@ iosApp         SwiftUI views, XCUITest
 
 - The API key is embedded in the app binaries, as the specification requires a constant key.
 - A wrong device clock gives a wrong time window.
+- Times are scheduled times, so a delayed bus can show a time that has already passed.

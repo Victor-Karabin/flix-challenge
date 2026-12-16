@@ -3,6 +3,11 @@ package com.flix.timetable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -11,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.flix.R
@@ -30,7 +36,7 @@ class TimetableScreenTest {
 
     private val intents = mutableListOf<TimetableIntent>()
     private val trieste =
-        DepartureItem(key = "ride-1", lineCode = "N160", direction = "Trieste (Autostazione)", time = "21:30")
+        DepartureItem(key = "id:ride-1", lineCode = "N160", direction = "Trieste (Autostazione)", time = "21:30")
     private val content =
         TimetableUiState(content = TimetableContent.Departures(listOf(trieste)), isRefreshing = false, refreshError = null)
 
@@ -47,7 +53,7 @@ class TimetableScreenTest {
             content
                 .copy(
                     content = TimetableContent
-                        .Departures(listOf(DepartureItem(key = "#0", lineCode = null, direction = null, time = null))),
+                        .Departures(listOf(DepartureItem(key = "index:0", lineCode = null, direction = null, time = null))),
                 ),
         )
 
@@ -66,6 +72,26 @@ class TimetableScreenTest {
         composeRule
             .onNodeWithText(string(R.string.timetable_empty_message))
             .assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun emptyOffersARefreshActionThatSendsRefreshIntent() {
+        show(content.copy(content = TimetableContent.Empty))
+        val refresh = string(R.string.action_refresh)
+        val hasRefreshAction = SemanticsMatcher("has custom action $refresh") { node ->
+            node.config
+                .getOrNull(SemanticsActions.CustomActions)
+                .orEmpty()
+                .any { it.label == refresh }
+        }
+
+        composeRule
+            .onNodeWithTag(TimetableTags.EMPTY)
+            .assert(hasRefreshAction)
+            .performCustomAccessibilityActionWithLabel(refresh)
+
+        assertEquals(listOf(TimetableIntent.Refresh), intents)
     }
 
     @Test

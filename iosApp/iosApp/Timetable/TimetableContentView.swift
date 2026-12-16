@@ -5,10 +5,19 @@ struct TimetableContentView: View {
     let state: TimetableUiState
     let send: (TimetableIntent) -> Void
     let refresh: () async -> Void
+    @State private var isPullRefreshing = false
 
     var body: some View {
         NavigationStack {
             content
+                .safeAreaInset(edge: .top) {
+                    if state.isRefreshing && !isPullRefreshing {
+                        ProgressView()
+                            .padding()
+                            .accessibilityLabel(Text("timetable_loading"))
+                            .accessibilityIdentifier(TimetableIdentifier.refreshing.rawValue)
+                    }
+                }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(Color.topBarContainer, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
@@ -32,6 +41,16 @@ struct TimetableContentView: View {
         }
     }
 
+    private func pullRefresh() async {
+        isPullRefreshing = true
+        defer { isPullRefreshing = false }
+        await refresh()
+    }
+
+    private func requestRefresh() {
+        send(TimetableIntentRefresh.shared)
+    }
+
     @ViewBuilder
     private var content: some View {
         switch onEnum(of: state.content) {
@@ -41,14 +60,16 @@ struct TimetableContentView: View {
                 .accessibilityIdentifier(TimetableIdentifier.loading.rawValue)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .departures(let departures):
-            DepartureListView(items: departures.items, refresh: refresh)
+            DepartureListView(items: departures.items, pullRefresh: pullRefresh, requestRefresh: requestRefresh)
         case .empty:
             ScrollView {
                 ContentUnavailableView("timetable_empty_title", systemImage: "bus", description: Text("timetable_empty_message"))
+                    .containerRelativeFrame(.vertical)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(TimetableIdentifier.empty.rawValue)
+                    .accessibilityAction(named: Text("action_refresh"), requestRefresh)
             }
-            .refreshable { await refresh() }
+            .refreshable { await pullRefresh() }
         case .error(let error):
             ScrollView {
                 ContentUnavailableView {
@@ -60,28 +81,28 @@ struct TimetableContentView: View {
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier(TimetableIdentifier.retry.rawValue)
                 }
+                .containerRelativeFrame(.vertical)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(TimetableIdentifier.error.rawValue)
             }
-            .refreshable { await refresh() }
+            .refreshable { await pullRefresh() }
         }
     }
 }
 
 private struct DepartureListView: View {
     let items: [DepartureItem]
-    let refresh: () async -> Void
+    let pullRefresh: () async -> Void
+    let requestRefresh: () -> Void
 
     var body: some View {
         List(items, id: \.key) { item in
             DepartureRowView(item: item)
         }
         .listStyle(.plain)
-        .refreshable { await refresh() }
+        .refreshable { await pullRefresh() }
         .accessibilityIdentifier(TimetableIdentifier.list.rawValue)
-        .accessibilityAction(named: Text("action_refresh")) {
-            Task { await refresh() }
-        }
+        .accessibilityAction(named: Text("action_refresh"), requestRefresh)
     }
 }
 

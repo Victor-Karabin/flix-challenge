@@ -10,7 +10,7 @@ final class TimetableViewModelWrapper: ObservableObject {
         state = owner.viewModel.state.value
     }
 
-    deinit {
+    isolated deinit {
         owner.clear()
     }
 
@@ -27,6 +27,7 @@ final class TimetableViewModelWrapper: ObservableObject {
     func refresh() async {
         send(TimetableIntentRefresh.shared)
         for await newState in owner.viewModel.state where !newState.isRefreshing {
+            state = newState
             return
         }
     }

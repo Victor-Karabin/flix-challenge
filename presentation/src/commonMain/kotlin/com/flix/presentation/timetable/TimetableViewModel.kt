@@ -68,14 +68,16 @@ class TimetableViewModel(private val getTimetable: GetTimetableUseCase) : ViewMo
         loadStarted = true
         loadJob = viewModelScope.launch {
             val result = getTimetable()
+            val refreshErrorId = if (result is TimetableResult.Failure) failedRefreshes++ else failedRefreshes
 
-            mutableState.update { reduce(current = it, result = result) }
+            mutableState.update { reduce(current = it, result = result, refreshErrorId = refreshErrorId) }
         }
     }
 
     private fun reduce(
         current: TimetableUiState,
         result: TimetableResult,
+        refreshErrorId: Int,
     ): TimetableUiState = when (result) {
         is TimetableResult.Success -> {
             TimetableUiState(
@@ -91,7 +93,7 @@ class TimetableViewModel(private val getTimetable: GetTimetableUseCase) : ViewMo
             if (current.content is TimetableContent.Departures || current.content is TimetableContent.Empty) {
                 current.copy(
                     isRefreshing = false,
-                    refreshError = RefreshError(error = error, id = failedRefreshes++),
+                    refreshError = RefreshError(error = error, id = refreshErrorId),
                 )
             } else {
                 TimetableUiState(

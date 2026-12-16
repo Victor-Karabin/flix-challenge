@@ -3,15 +3,15 @@ import SwiftUI
 
 private enum PreviewStates {
     static let departures = TimetableContentDepartures(items: [
-        DepartureItem(key: "1", lineCode: "N160", direction: "Trieste (Autostazione)", time: "21:30"),
+        DepartureItem(key: "id:1", lineCode: "N160", direction: "Trieste (Autostazione)", time: "21:30"),
         DepartureItem(
-            key: "2",
+            key: "id:2",
             lineCode: "N171",
             direction: "Kraków MDA Bus Station via Wrocław Central Bus Station, Katowice Sądowa and Częstochowa",
             time: "22:40"
         ),
-        DepartureItem(key: "3", lineCode: "060", direction: "Hamburg ZOB", time: "00:15"),
-        DepartureItem(key: "#3", lineCode: nil, direction: nil, time: nil)
+        DepartureItem(key: "id:3", lineCode: "060", direction: "Hamburg ZOB", time: "00:15"),
+        DepartureItem(key: "index:3", lineCode: nil, direction: nil, time: nil)
     ])
 
     static func state(

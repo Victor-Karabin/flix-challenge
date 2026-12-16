@@ -36,13 +36,13 @@ internal fun failure(failure: TimetableFailure) = TimetableResult.Failure(failur
 private const val HAMBURG_ID = "a4510706-d87a-49d8-9f3a-da067c852457"
 
 internal val TRIESTE_ITEM = DepartureItem(
-    key = "fc25f72d-e8ff-48a0-ad27-1878e7e8b8dd",
+    key = "id:fc25f72d-e8ff-48a0-ad27-1878e7e8b8dd",
     lineCode = "N160",
     direction = "Trieste (Autostazione)",
     time = "17:00",
 )
 internal val HAMBURG_ITEM =
-    DepartureItem(key = HAMBURG_ID, lineCode = "050", direction = "Hamburg ZOB", time = "17:30")
+    DepartureItem(key = "id:$HAMBURG_ID", lineCode = "050", direction = "Hamburg ZOB", time = "17:30")
 internal val HAMBURG = departure(id = HAMBURG_ID, line = "050", direction = "Hamburg ZOB", at = "2026-03-05T16:30:00Z")
 
 internal val LOADING = TimetableUiState(content = TimetableContent.Loading, isRefreshing = false, refreshError = null)

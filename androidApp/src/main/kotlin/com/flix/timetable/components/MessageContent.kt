@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.flix.R
@@ -26,11 +28,18 @@ import com.flix.ui.Dimens
 import com.flix.ui.FlixTheme
 
 @Composable
-internal fun EmptyContent(modifier: Modifier = Modifier) {
+internal fun EmptyContent(
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val refreshAction = rememberRefreshAction(onRefresh)
+
     MessageContent(
         title = stringResource(R.string.timetable_empty_title),
         message = stringResource(R.string.timetable_empty_message),
-        modifier = modifier.testTag(TimetableTags.EMPTY),
+        modifier = modifier
+            .testTag(TimetableTags.EMPTY)
+            .semantics { customActions = listOf(refreshAction) },
     )
 }
 
@@ -94,7 +103,7 @@ private fun MessageContent(
 private fun EmptyContentPreview() {
     FlixTheme {
         Surface {
-            EmptyContent()
+            EmptyContent(onRefresh = {})
         }
     }
 }

@@ -7,17 +7,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import com.flix.R
 import com.flix.presentation.timetable.DepartureItem
 import com.flix.timetable.TimetableTags
 import com.flix.ui.AppTheme
@@ -32,14 +26,7 @@ internal fun DepartureList(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val refreshLabel = stringResource(R.string.action_refresh)
-    val currentOnRefresh by rememberUpdatedState(onRefresh)
-    val refreshAction = remember(refreshLabel) {
-        CustomAccessibilityAction(label = refreshLabel) {
-            currentOnRefresh()
-            true
-        }
-    }
+    val refreshAction = rememberRefreshAction(onRefresh)
 
     LazyColumn(
         modifier = modifier
@@ -65,18 +52,18 @@ internal fun DepartureList(
 private fun DepartureListPreview() {
     val items = persistentListOf(
         DepartureItem(
-            key = "1",
+            key = "id:1",
             lineCode = "N160",
             direction = "Trieste (Autostazione)",
             time = "21:30",
         ),
         DepartureItem(
-            key = "2",
+            key = "id:2",
             lineCode = "060",
             direction = "Hamburg ZOB",
             time = "00:15",
         ),
-        DepartureItem(key = "#2", lineCode = null, direction = null, time = null),
+        DepartureItem(key = "index:2", lineCode = null, direction = null, time = null),
     )
 
     FlixTheme {
