@@ -4,6 +4,9 @@ plugins {
 }
 
 val exported = listOf(":presentation", ":interactors", ":model", ":common")
+val withFakes = providers
+    .gradleProperty("flix.fakes")
+    .orNull == "true"
 
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -12,6 +15,7 @@ kotlin {
             isStatic = true
             binaryOption("bundleId", "com.flix.shared")
             export(project(":presentation"))
+            if (withFakes) export(project(":testing"))
         }
     }
 
@@ -27,6 +31,11 @@ kotlin {
             )
             implementation(libs.koin.core)
         }
+        if (withFakes) {
+            iosMain.dependencies {
+                api(project(":testing"))
+            }
+        }
         iosTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }
@@ -39,6 +48,35 @@ kotlin {
             implementation(libs.ktor.client.mock)
             implementation(libs.kotlinx.coroutines.test)
         }
+    }
+}
+
+val releaseFramework = kotlin
+    .iosArm64()
+    .binaries
+    .getFramework("RELEASE")
+
+val verifyReleaseFrameworkHasNoFakes by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when the iOS release framework contains the UI-test fakes."
+    dependsOn(releaseFramework.linkTaskProvider)
+    val binary = releaseFramework.outputFile
+        .resolve(releaseFramework.baseName)
+    commandLine(
+        "sh",
+        "-c",
+        "if nm \"$1\" | grep -q 'com.flix.testing'; then echo \"The release framework contains com.flix.testing\" >&2; exit 1; fi",
+        "verify",
+        binary.absolutePath,
+    )
+}
+
+if (System
+        .getProperty("os.name")
+        .startsWith("Mac")
+) {
+    tasks.named("check") {
+        dependsOn(verifyReleaseFrameworkHasNoFakes)
     }
 }
 
