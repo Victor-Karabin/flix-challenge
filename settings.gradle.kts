@@ -26,5 +26,6 @@ include(
     ":presentation",
     ":common",
     ":shared",
+    ":testing",
     ":androidApp",
 )
