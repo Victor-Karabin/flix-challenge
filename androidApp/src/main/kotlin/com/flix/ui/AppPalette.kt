@@ -15,6 +15,7 @@ internal data class AppPalette(
     val statusBar: Color,
     val textSecondary: Color,
     val divider: Color,
+    val late: Color,
 )
 
 private val Accent = Color(0xFF73D700)
@@ -28,6 +29,7 @@ internal fun paletteFor(scheme: ColorScheme): AppPalette = AppPalette(
     statusBar = AccentDark,
     textSecondary = scheme.onSurfaceVariant,
     divider = scheme.outlineVariant,
+    late = scheme.error,
 )
 
 internal fun lightAppColorScheme(): ColorScheme = lightColorScheme(primary = Accent, onPrimary = OnAccent)

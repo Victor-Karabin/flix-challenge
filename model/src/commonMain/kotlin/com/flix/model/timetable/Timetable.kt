@@ -20,7 +20,7 @@ class Timetable private constructor(
             departures: List<Departure>,
         ): Timetable {
             val unique = partition(departures).first
-            val ordered = unique.sortedWith(compareBy(nullsLast()) { it.scheduledAt })
+            val ordered = unique.sortedWith(compareBy(nullsLast()) { it.departsAt(station.timeZone) })
             return Timetable(station = station, departures = ordered.toImmutableList())
         }
 

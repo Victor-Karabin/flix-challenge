@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,8 +20,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import com.flix.R
 import com.flix.presentation.timetable.DepartureItem
+import com.flix.presentation.timetable.DepartureTime
 import com.flix.presentation.timetable.RefreshError
 import com.flix.presentation.timetable.TimetableContent
 import com.flix.presentation.timetable.TimetableError
@@ -35,10 +39,21 @@ class TimetableScreenTest {
     val composeRule = createComposeRule()
 
     private val intents = mutableListOf<TimetableIntent>()
-    private val trieste =
-        DepartureItem(key = "id:ride-1", lineCode = "N160", direction = "Trieste (Autostazione)", time = "21:30")
+    private val trieste = DepartureItem(
+        key = "id:ride-1",
+        lineCode = "N160",
+        direction = "Trieste (Autostazione)",
+        time = DepartureTime.OnTime(time = "21:30"),
+    )
     private val content =
         TimetableUiState(content = TimetableContent.Departures(listOf(trieste)), isRefreshing = false, refreshError = null)
+
+    private val lateKyiv = DepartureItem(
+        key = "id:ride-2",
+        lineCode = "N3207",
+        direction = "Kyiv (Central Bus Station)",
+        time = DepartureTime.Late(estimated = "16:33", scheduled = "13:40"),
+    )
 
     private fun show(state: TimetableUiState) {
         composeRule.setContent { TimetableScreen(state = state, onIntent = { intents += it }) }
@@ -60,6 +75,43 @@ class TimetableScreenTest {
         composeRule
             .onAllNodesWithText(string(R.string.value_missing))
             .assertCountEquals(3)
+    }
+
+    @Test
+    fun lateRowShowsEstimatedTimeStruckScheduledTimeAndLateLabel() {
+        show(content.copy(content = TimetableContent.Departures(listOf(trieste, lateKyiv))))
+
+        composeRule
+            .onNodeWithText("16:33")
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText("13:40")
+            .assertIsDisplayed()
+            .assert(hasTextDecoration(TextDecoration.LineThrough))
+        composeRule
+            .onAllNodesWithText(string(R.string.departure_late))
+            .assertCountEquals(1)
+            .onFirst()
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription(
+                string(R.string.departure_late_accessibility, "N3207", "Kyiv (Central Bus Station)", "16:33", "13:40"),
+            ).assertIsDisplayed()
+    }
+
+    @Test
+    fun onTimeRowShowsNoLateLabelOrScheduledTime() {
+        show(content)
+
+        composeRule
+            .onNodeWithText("21:30")
+            .assert(hasTextDecoration(TextDecoration.None))
+        composeRule
+            .onAllNodesWithText(string(R.string.departure_late))
+            .assertCountEquals(0)
+        composeRule
+            .onNodeWithContentDescription(string(R.string.departure_accessibility, "N160", "Trieste (Autostazione)", "21:30"))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -199,5 +251,14 @@ class TimetableScreenTest {
         composeRule
             .onNodeWithText(string(R.string.refresh_error_server))
             .assertIsDisplayed()
+    }
+
+    private fun hasTextDecoration(decoration: TextDecoration) = SemanticsMatcher("has text decoration $decoration") { node ->
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)
+            ?.action
+            ?.invoke(layouts)
+        (layouts.singleOrNull()?.layoutInput?.style?.textDecoration ?: TextDecoration.None) == decoration
     }
 }

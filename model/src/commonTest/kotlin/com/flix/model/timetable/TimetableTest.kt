@@ -16,11 +16,13 @@ class TimetableTest {
         id: String?,
         line: String,
         at: String?,
+        estimated: String? = null,
     ) = Departure(
         id = id?.let(::DepartureId),
         lineCode = LineCode(line),
         direction = Direction("Hamburg ZOB"),
         scheduledAt = at?.let(Instant::parse),
+        estimatedAt = estimated?.let(Instant::parse),
     )
 
     @Test
@@ -88,5 +90,47 @@ class TimetableTest {
         val timetable = Timetable.of(station = station, departures = listOf(later, earlier))
 
         assertEquals(expected = listOf(earlier, later), actual = timetable.departures)
+    }
+
+    @Test
+    fun `late departures are ordered by estimated time`() {
+        val lateFromBefore = departure(id = "a", line = "N3217", at = "2026-12-14T11:00:00Z", estimated = "2026-12-14T15:45:00Z")
+        val onTime = departure(id = "b", line = "K1920", at = "2026-12-14T14:00:00Z")
+        val lateFromEarlier = departure(id = "c", line = "N3207", at = "2026-12-14T12:40:00Z", estimated = "2026-12-14T15:33:00Z")
+        val estimatedEarly = departure(id = "d", line = "N160", at = "2026-12-14T15:00:00Z", estimated = "2026-12-14T14:50:00Z")
+
+        val timetable = Timetable.of(station = station, departures = listOf(lateFromBefore, onTime, lateFromEarlier, estimatedEarly))
+
+        assertEquals(expected = listOf(onTime, estimatedEarly, lateFromEarlier, lateFromBefore), actual = timetable.departures)
+    }
+
+    @Test
+    fun `estimate in the same minute keeps the scheduled order`() {
+        val sameMinute = departure(id = "a", line = "N160", at = "2026-12-14T15:00:00Z", estimated = "2026-12-14T15:00:50Z")
+        val next = departure(id = "b", line = "050", at = "2026-12-14T15:00:30Z")
+
+        val timetable = Timetable.of(station = station, departures = listOf(next, sameMinute))
+
+        assertEquals(expected = listOf(sameMinute, next), actual = timetable.departures)
+    }
+
+    @Test
+    fun `late departure with the same time as an on-time one keeps response order`() {
+        val late = departure(id = "a", line = "N3207", at = "2026-12-14T12:40:00Z", estimated = "2026-12-14T15:00:00Z")
+        val onTime = departure(id = "b", line = "K1920", at = "2026-12-14T15:00:00Z")
+
+        val timetable = Timetable.of(station = station, departures = listOf(onTime, late))
+
+        assertEquals(expected = listOf(onTime, late), actual = timetable.departures)
+    }
+
+    @Test
+    fun `departures without scheduled time go last even with an estimate`() {
+        val untimed = departure(id = "a", line = "050", at = null, estimated = "2026-12-14T14:00:00Z")
+        val late = departure(id = "b", line = "N3207", at = "2026-12-14T12:40:00Z", estimated = "2026-12-14T15:33:00Z")
+
+        val timetable = Timetable.of(station = station, departures = listOf(untimed, late))
+
+        assertEquals(expected = listOf(late, untimed), actual = timetable.departures)
     }
 }

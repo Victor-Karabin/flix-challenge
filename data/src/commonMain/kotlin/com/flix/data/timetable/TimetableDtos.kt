@@ -22,6 +22,12 @@ internal data class RideDto(
 @Serializable
 internal data class RideStatusDto(
     @SerialName("scheduled_timestamp") @Serializable(with = LenientString::class) val scheduledTimestamp: String? = null,
+    @Serializable(with = LenientDeviation::class) val deviation: DeviationDto? = null,
+)
+
+@Serializable
+internal data class DeviationDto(
+    @SerialName("deviation_timestamp") @Serializable(with = LenientString::class) val deviationTimestamp: String? = null,
 )
 
 @Serializable

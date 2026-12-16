@@ -33,13 +33,15 @@ class TimetableMapperTest {
         code: String? = "N160",
         direction: String? = "Trieste (Autostazione)",
         at: String? = "2026-03-05T16:00:00Z",
+        deviation: String? = null,
     ): String {
         val idField = id
             ?.let { "\"id\": \"$it\"," }
             .orEmpty()
-        val status = at
-            ?.let { "\"scheduled_timestamp\": \"$it\"" }
-            .orEmpty()
+        val status = listOfNotNull(
+            at?.let { "\"scheduled_timestamp\": \"$it\"" },
+            deviation?.let { "\"deviation\": $it" },
+        ).joinToString(", ")
         val line = listOfNotNull(
             code?.let { "\"code\": \"$it\"" },
             direction?.let { "\"direction\": \"$it\"" },
@@ -73,12 +75,17 @@ class TimetableMapperTest {
         code: String? = "N160",
         direction: String? = "Trieste (Autostazione)",
         at: String? = "2026-03-05T16:00:00Z",
+        estimated: String? = null,
     ) = Departure(
         id = id?.let(::DepartureId),
         lineCode = code?.let(::LineCode),
         direction = direction?.let(::Direction),
         scheduledAt = at?.let(Instant::parse),
+        estimatedAt = estimated?.let(Instant::parse),
     )
+
+    private fun lateDeviation(timestamp: String = "2026-03-05T18:45:00Z") =
+        """{ "deviation_timestamp": "$timestamp", "deviation_seconds": 9900, "deviation_class": "LATE" }"""
 
     @Test
     fun `real response maps every ride`() {
@@ -89,7 +96,7 @@ class TimetableMapperTest {
             actual = timetable.station,
         )
         assertEquals(
-            expected = listOf("N3216", "N3217", "N160", "1322", "N1338", "N1385", "144", "057", "050", "1327", "N132"),
+            expected = listOf("N160", "N3216", "N1338", "N1385", "057", "144", "050", "1322", "1327", "N132", "N3217"),
             actual = timetable.departures
                 .map {
                     it.lineCode?.value
@@ -97,16 +104,111 @@ class TimetableMapperTest {
         )
         assertEquals(
             expected = departure(
-                id = "08168a0e-83a4-4f4d-bcd4-9855fba76263",
-                code = "N3216",
-                direction = "Kyiv (Central Bus Station)",
-                at = "2026-12-14T14:40:00Z",
+                id = "5b28e702-00b3-4d74-be86-c9ef2aa8b2cb",
+                code = "N160",
+                direction = "Trieste (Autostazione)",
+                at = "2026-12-14T16:00:00Z",
+                estimated = "2026-12-14T16:00:00Z",
             ),
             actual = timetable.departures.first(),
         )
         assertEquals(
             expected = Direction("Gorzów Wielkopolski, Main Station"),
-            actual = timetable.departures[6].direction,
+            actual = timetable.departures[5].direction,
+        )
+    }
+
+    @Test
+    fun `real response reads estimates and marks late rides`() {
+        val timetable = timetableOf(TRIMMED_REAL_DEPARTURES_RESPONSE)
+
+        assertEquals(
+            expected = departure(
+                id = "08168a0e-83a4-4f4d-bcd4-9855fba76263",
+                code = "N3216",
+                direction = "Kyiv (Central Bus Station)",
+                at = "2026-12-14T14:40:00Z",
+                estimated = "2026-12-14T16:19:28Z",
+            ),
+            actual = timetable.departures[1],
+        )
+        assertEquals(
+            expected = listOf("N3216", "144", "1322", "N3217"),
+            actual = timetable.departures
+                .filter { it.isLateAt(berlin) }
+                .map { it.lineCode?.value },
+        )
+        assertEquals(
+            expected = listOf("057", "050", "1327", "N132"),
+            actual = timetable.departures
+                .filter { it.estimatedAt == null }
+                .map { it.lineCode?.value },
+        )
+    }
+
+    @Test
+    fun `estimate is read from the nested deviation`() {
+        val timetable = timetableOf(body(ride(deviation = lateDeviation())))
+
+        assertEquals(expected = listOf(departure(estimated = "2026-03-05T18:45:00Z")), actual = timetable.departures)
+    }
+
+    @Test
+    fun `null deviation gives no estimate`() {
+        val timetable = timetableOf(body(ride(deviation = "null")))
+
+        assertEquals(expected = listOf(departure()), actual = timetable.departures)
+    }
+
+    @Test
+    fun `deviation without timestamp gives no estimate`() {
+        val timetable = timetableOf(body(ride(deviation = """{ "deviation_class": "LATE" }""")))
+
+        assertEquals(expected = listOf(departure()), actual = timetable.departures)
+    }
+
+    @Test
+    fun `null deviation timestamp gives no estimate`() {
+        val timetable = timetableOf(body(ride(deviation = """{ "deviation_timestamp": null }""")))
+
+        assertEquals(expected = listOf(departure()), actual = timetable.departures)
+    }
+
+    @Test
+    fun `wrong-typed deviation keeps the ride without estimate`() {
+        val timetable = timetableOf(body(ride(id = "a", deviation = "\"LATE\""), ride(id = "b", deviation = "[1]")))
+
+        assertEquals(expected = listOf(departure(id = "a"), departure(id = "b")), actual = timetable.departures)
+    }
+
+    @Test
+    fun `wrong-typed deviation timestamp keeps the ride without estimate`() {
+        val timetable = timetableOf(body(ride(deviation = """{ "deviation_timestamp": 1772736300 }""")))
+
+        assertEquals(expected = listOf(departure()), actual = timetable.departures)
+    }
+
+    @Test
+    fun `unparsable deviation timestamp keeps the ride without estimate and logs it`() {
+        val timetable = timetableOf(body(ride(deviation = lateDeviation(timestamp = "soon"))))
+
+        assertEquals(expected = listOf(departure()), actual = timetable.departures)
+        assertEquals(
+            expected = 1,
+            actual = logs
+                .messages(Severity.Debug)
+                .count { "Deviation timestamp" in it },
+            message = logs.entries.toString(),
+        )
+    }
+
+    @Test
+    fun `estimate without scheduled time keeps the ride last without time`() {
+        val timetable = timetableOf(body(ride(id = "a", at = null, deviation = lateDeviation()), ride(id = "b")))
+
+        assertEquals(
+            expected = listOf(departure(id = "b"), departure(id = "a", at = null, estimated = "2026-03-05T18:45:00Z")),
+            actual = timetable.departures,
         )
     }
 

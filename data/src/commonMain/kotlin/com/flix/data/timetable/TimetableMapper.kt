@@ -85,13 +85,21 @@ internal class TimetableMapper(
         scheduledAt = status
             ?.scheduledTimestamp
             .nonBlank()
-            ?.let(::instantOrNull),
+            ?.let { instantOrNull(text = it, field = "Scheduled timestamp") },
+        estimatedAt = status
+            ?.deviation
+            ?.deviationTimestamp
+            .nonBlank()
+            ?.let { instantOrNull(text = it, field = "Deviation timestamp") },
     )
 
-    private fun instantOrNull(text: String): Instant? = try {
+    private fun instantOrNull(
+        text: String,
+        field: String,
+    ): Instant? = try {
         Instant.parse(text)
     } catch (error: IllegalArgumentException) {
-        logger.d { "Scheduled timestamp could not be parsed: ${error::class.simpleName}" }
+        logger.d { "$field could not be parsed: ${error::class.simpleName}" }
         null
     }
 

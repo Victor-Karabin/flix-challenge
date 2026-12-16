@@ -55,6 +55,15 @@ final class TimetableViewUITests: XCTestCase {
     }
 
     @MainActor
+    func test_lateDeparture_showsLateLabelAndBothTimes() {
+        launch("Content", locale: "en_GB")
+
+        assertRow(containing: "Late, departs 23:05, scheduled 22:40")
+        XCTAssertTrue(row(containing: "Line N171 to Kraków").exists)
+        XCTAssertFalse(row(containing: "N160").label.contains("Late"))
+    }
+
+    @MainActor
     func test_missingFields_showDash() {
         launch("MissingFields")
 

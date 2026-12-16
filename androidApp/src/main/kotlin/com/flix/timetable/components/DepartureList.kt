@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.flix.presentation.timetable.DepartureItem
+import com.flix.presentation.timetable.DepartureTime
 import com.flix.timetable.TimetableTags
 import com.flix.ui.AppTheme
 import com.flix.ui.Dimens
@@ -55,15 +56,21 @@ private fun DepartureListPreview() {
             key = "id:1",
             lineCode = "N160",
             direction = "Trieste (Autostazione)",
-            time = "21:30",
+            time = DepartureTime.OnTime(time = "21:30"),
         ),
         DepartureItem(
             key = "id:2",
+            lineCode = "N3207",
+            direction = "Kyiv (Central Bus Station)",
+            time = DepartureTime.Late(estimated = "23:05", scheduled = "22:40"),
+        ),
+        DepartureItem(
+            key = "id:3",
             lineCode = "060",
             direction = "Hamburg ZOB",
-            time = "00:15",
+            time = DepartureTime.OnTime(time = "00:15"),
         ),
-        DepartureItem(key = "index:2", lineCode = null, direction = null, time = null),
+        DepartureItem(key = "index:3", lineCode = null, direction = null, time = null),
     )
 
     FlixTheme {

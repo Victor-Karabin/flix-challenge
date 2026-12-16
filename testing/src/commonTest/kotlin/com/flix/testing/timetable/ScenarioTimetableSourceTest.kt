@@ -103,6 +103,20 @@ class ScenarioTimetableSourceTest {
     }
 
     @Test
+    fun `content has one late departure`() = runTest {
+        val timetable = ScenarioTimetableSource(TimetableScenario.Content)
+            .load()
+            .timetable()
+
+        assertEquals(
+            expected = listOf("N171"),
+            actual = timetable.departures
+                .filter { it.isLateAt(timetable.station.timeZone) }
+                .map { it.lineCode?.value },
+        )
+    }
+
+    @Test
     @OptIn(ExperimentalCoroutinesApi::class)
     fun `loading scenario never completes`() = runTest {
         val load = async {

@@ -21,11 +21,13 @@ internal fun departure(
     line: String? = "N160",
     direction: String? = "Trieste (Autostazione)",
     at: String? = "2026-03-05T16:00:00Z",
+    estimated: String? = null,
 ) = Departure(
     id = id?.let(::DepartureId),
     lineCode = line?.let(::LineCode),
     direction = direction?.let(::Direction),
     scheduledAt = at?.let(Instant::parse),
+    estimatedAt = estimated?.let(Instant::parse),
 )
 
 internal fun success(vararg departures: Departure) =
@@ -39,10 +41,10 @@ internal val TRIESTE_ITEM = DepartureItem(
     key = "id:fc25f72d-e8ff-48a0-ad27-1878e7e8b8dd",
     lineCode = "N160",
     direction = "Trieste (Autostazione)",
-    time = "17:00",
+    time = DepartureTime.OnTime(time = "17:00"),
 )
 internal val HAMBURG_ITEM =
-    DepartureItem(key = "id:$HAMBURG_ID", lineCode = "050", direction = "Hamburg ZOB", time = "17:30")
+    DepartureItem(key = "id:$HAMBURG_ID", lineCode = "050", direction = "Hamburg ZOB", time = DepartureTime.OnTime(time = "17:30"))
 internal val HAMBURG = departure(id = HAMBURG_ID, line = "050", direction = "Hamburg ZOB", at = "2026-03-05T16:30:00Z")
 
 internal val LOADING = TimetableUiState(content = TimetableContent.Loading, isRefreshing = false, refreshError = null)

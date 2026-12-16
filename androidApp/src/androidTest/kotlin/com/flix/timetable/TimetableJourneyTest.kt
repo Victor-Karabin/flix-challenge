@@ -94,6 +94,22 @@ class TimetableJourneyTest {
     }
 
     @Test
+    fun lateDepartureShowsEstimatedAndScheduledTimeWithLateLabel() {
+        launch(TimetableScenario.Content)
+
+        composeRule.waitUntilExactlyOneExists(matcher = hasText("N171"), timeoutMillis = WAIT_MILLIS)
+        composeRule
+            .onNodeWithText("23:05")
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText("22:40")
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(string(R.string.departure_late))
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun failedRefreshKeepsDeparturesAndShowsSnackbar() {
         launch(TimetableScenario.ContentThenRefreshFails)
         composeRule.waitUntilExactlyOneExists(matcher = hasText("N160"), timeoutMillis = WAIT_MILLIS)

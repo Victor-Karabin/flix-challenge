@@ -46,6 +46,28 @@
         }
       }
     },
+    "departure_late" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Late"
+          }
+        }
+      }
+    },
+    "departure_late_accessibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line %1$@ to %2$@. Late, departs %3$@, scheduled %4$@"
+          }
+        }
+      }
+    },
     "error_no_connection_message" : {
       "extractionState" : "manual",
       "localizations" : {

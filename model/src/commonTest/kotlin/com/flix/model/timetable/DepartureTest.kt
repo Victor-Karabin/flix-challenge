@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -19,6 +20,11 @@ class DepartureTest {
         direction = Direction("Trieste (Autostazione)"),
         scheduledAt = instant?.let(Instant::parse),
     )
+
+    private fun departureAt(
+        scheduled: String?,
+        estimated: String?,
+    ) = departureAt(scheduled).copy(estimatedAt = estimated?.let(Instant::parse))
 
     @Test
     fun `time at Berlin in winter is UTC plus one`() {
@@ -120,5 +126,72 @@ class DepartureTest {
         val departure = Departure(id = DepartureId("ride"), lineCode = null, direction = null, scheduledAt = null)
 
         assertTrue(departure.isBlank)
+    }
+
+    @Test
+    fun `estimate in a later minute is late and departs at the estimate`() {
+        val departure = departureAt(scheduled = "2026-12-14T12:40:00Z", estimated = "2026-12-14T15:33:00Z")
+
+        assertTrue(departure.isLateAt(berlin))
+        assertEquals(expected = Instant.parse("2026-12-14T15:33:00Z"), actual = departure.departsAt(berlin))
+        assertEquals(expected = LocalTime(hour = 16, minute = 33), actual = departure.timeAt(berlin))
+        assertEquals(expected = LocalTime(hour = 13, minute = 40), actual = departure.scheduledTimeAt(berlin))
+    }
+
+    @Test
+    fun `estimate one minute later is late`() {
+        assertTrue(departureAt(scheduled = "2026-12-14T12:40:59Z", estimated = "2026-12-14T12:41:00Z").isLateAt(berlin))
+    }
+
+    @Test
+    fun `estimate in the same minute is on time`() {
+        val departure = departureAt(scheduled = "2026-12-14T12:40:00Z", estimated = "2026-12-14T12:40:59Z")
+
+        assertFalse(departure.isLateAt(berlin))
+        assertEquals(expected = Instant.parse("2026-12-14T12:40:00Z"), actual = departure.departsAt(berlin))
+        assertEquals(expected = LocalTime(hour = 13, minute = 40), actual = departure.timeAt(berlin))
+    }
+
+    @Test
+    fun `earlier estimate is on time and departs at the scheduled time`() {
+        val departure = departureAt(scheduled = "2026-12-14T12:40:00Z", estimated = "2026-12-14T12:35:00Z")
+
+        assertFalse(departure.isLateAt(berlin))
+        assertEquals(expected = LocalTime(hour = 13, minute = 40), actual = departure.timeAt(berlin))
+    }
+
+    @Test
+    fun `estimate past midnight in station zone is late`() {
+        val departure = departureAt(scheduled = "2026-03-05T22:50:00Z", estimated = "2026-03-05T23:10:00Z")
+
+        assertTrue(departure.isLateAt(berlin))
+        assertEquals(expected = LocalTime(hour = 0, minute = 10), actual = departure.timeAt(berlin))
+        assertEquals(expected = LocalTime(hour = 23, minute = 50), actual = departure.scheduledTimeAt(berlin))
+    }
+
+    @Test
+    fun `estimate in the half-hour Kolkata zone is read at minute precision`() {
+        val departure = departureAt(scheduled = "2026-03-05T16:00:00Z", estimated = "2026-03-05T16:45:30Z")
+
+        assertTrue(departure.isLateAt(kolkata))
+        assertEquals(expected = LocalTime(hour = 22, minute = 15, second = 30), actual = departure.timeAt(kolkata))
+    }
+
+    @Test
+    fun `no estimate is on time`() {
+        val departure = departureAt(scheduled = "2026-12-14T12:40:00Z", estimated = null)
+
+        assertFalse(departure.isLateAt(berlin))
+        assertEquals(expected = LocalTime(hour = 13, minute = 40), actual = departure.timeAt(berlin))
+    }
+
+    @Test
+    fun `estimate without scheduled time is not late and gives no time`() {
+        val departure = departureAt(scheduled = null, estimated = "2026-12-14T15:33:00Z")
+
+        assertFalse(departure.isLateAt(berlin))
+        assertNull(departure.departsAt(berlin))
+        assertNull(departure.timeAt(berlin))
+        assertNull(departure.scheduledTimeAt(berlin))
     }
 }

@@ -45,5 +45,17 @@ data class DepartureItem(
     val key: String,
     val lineCode: String?,
     val direction: String?,
-    val time: String?,
+    val time: DepartureTime?,
 )
+
+@Immutable
+sealed interface DepartureTime {
+    @Immutable
+    data class OnTime(val time: String) : DepartureTime
+
+    @Immutable
+    data class Late(
+        val estimated: String,
+        val scheduled: String,
+    ) : DepartureTime
+}

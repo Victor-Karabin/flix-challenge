@@ -60,6 +60,8 @@ internal object LenientRide : LenientSerializer<RideDto>(RideDto.serializer())
 
 internal object LenientRideStatus : LenientSerializer<RideStatusDto>(RideStatusDto.serializer())
 
+internal object LenientDeviation : LenientSerializer<DeviationDto>(DeviationDto.serializer())
+
 internal object LenientLine : LenientSerializer<LineDto>(LineDto.serializer())
 
 internal object LenientStation : LenientSerializer<StationDto>(StationDto.serializer())

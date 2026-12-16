@@ -71,11 +71,13 @@ internal class ScenarioTimetableSource(val scenario: TimetableScenario) : Timeta
             lineCode: String?,
             direction: String?,
             scheduledAt: String?,
+            estimatedAt: String? = null,
         ) = Departure(
             id = DepartureId(id),
             lineCode = lineCode?.let(::LineCode),
             direction = direction?.let(::Direction),
             scheduledAt = scheduledAt?.let(Instant::parse),
+            estimatedAt = estimatedAt?.let(Instant::parse),
         )
 
         val contentDepartures = listOf(
@@ -92,6 +94,7 @@ internal class ScenarioTimetableSource(val scenario: TimetableScenario) : Timeta
                 direction = "Kraków MDA Bus Station via Wrocław Central Bus Station, " +
                     "Katowice Sądowa and Częstochowa",
                 scheduledAt = "2026-03-05T17:10:00Z",
+                estimatedAt = "2026-03-05T17:35:00Z",
             ),
         )
 

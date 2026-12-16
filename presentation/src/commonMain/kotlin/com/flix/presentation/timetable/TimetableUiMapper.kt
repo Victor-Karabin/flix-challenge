@@ -43,10 +43,28 @@ internal object TimetableUiMapper {
         key = departure.id?.let { "id:${it.value}" } ?: "index:$index",
         lineCode = departure.lineCode?.value,
         direction = departure.direction?.value,
-        time = departure
-            .timeAt(zone)
-            ?.format(departureTimeFormat),
+        time = time(
+            departure = departure,
+            zone = zone,
+        ),
     )
+
+    private fun time(
+        departure: Departure,
+        zone: TimeZone,
+    ): DepartureTime? {
+        val scheduled = departure.scheduledTimeAt(zone)?.format(departureTimeFormat) ?: return null
+        val estimated = departure.timeAt(zone)?.format(departureTimeFormat)
+
+        return if (departure.isLateAt(zone) && estimated != null) {
+            DepartureTime.Late(
+                estimated = estimated,
+                scheduled = scheduled,
+            )
+        } else {
+            DepartureTime.OnTime(time = scheduled)
+        }
+    }
 
     fun error(failure: TimetableFailure): TimetableError = when (failure) {
         TimetableFailure.NoConnection -> TimetableError.NoConnection
