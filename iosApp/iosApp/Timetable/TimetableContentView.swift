@@ -1,0 +1,138 @@
+import Shared
+import SwiftUI
+
+struct TimetableContentView: View {
+    let state: TimetableUiState
+    let send: (TimetableIntent) -> Void
+    let refresh: () async -> Void
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Color.topBarContainer, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .safeAreaInset(edge: .bottom) {
+                    if let refreshError = state.refreshError {
+                        RefreshErrorBanner(
+                            error: refreshError.error,
+                            retry: { send(TimetableIntentRetry.shared) },
+                            dismiss: { send(TimetableIntentDismissRefreshError.shared) }
+                        )
+                        .id(refreshError.id)
+                    }
+                }
+        }
+        .overlay(alignment: .top) {
+            Color.statusBar
+                .frame(height: Dimens.statusBarAnchorHeight)
+                .background(Color.statusBar.ignoresSafeArea(edges: .top))
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch onEnum(of: state.content) {
+        case .loading:
+            ProgressView()
+                .accessibilityLabel(Text("timetable_loading"))
+                .accessibilityIdentifier(TimetableIdentifier.loading.rawValue)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .departures(let departures):
+            DepartureListView(items: departures.items, refresh: refresh)
+        case .empty:
+            ScrollView {
+                ContentUnavailableView("timetable_empty_title", systemImage: "bus", description: Text("timetable_empty_message"))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(TimetableIdentifier.empty.rawValue)
+            }
+            .refreshable { await refresh() }
+        case .error(let error):
+            ScrollView {
+                ContentUnavailableView {
+                    Label(error.error.titleKey, systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error.error.messageKey)
+                } actions: {
+                    Button("action_retry") { send(TimetableIntentRetry.shared) }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier(TimetableIdentifier.retry.rawValue)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(TimetableIdentifier.error.rawValue)
+            }
+            .refreshable { await refresh() }
+        }
+    }
+}
+
+private struct DepartureListView: View {
+    let items: [DepartureItem]
+    let refresh: () async -> Void
+
+    var body: some View {
+        List(items, id: \.key) { item in
+            DepartureRowView(item: item)
+        }
+        .listStyle(.plain)
+        .refreshable { await refresh() }
+        .accessibilityIdentifier(TimetableIdentifier.list.rawValue)
+        .accessibilityAction(named: Text("action_refresh")) {
+            Task { await refresh() }
+        }
+    }
+}
+
+private struct RefreshErrorBanner: View {
+    let error: TimetableError
+    let retry: () -> Void
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(LocalizedStringKey(error.refreshMessageKey))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("action_retry", action: retry)
+                .accessibilityIdentifier(TimetableIdentifier.refreshErrorRetry.rawValue)
+            Button(action: dismiss) {
+                Image(systemName: "xmark")
+            }
+            .accessibilityLabel(Text("refresh_error_dismiss"))
+        }
+        .padding()
+        .background(.regularMaterial)
+        .padding()
+        .onAppear {
+            AccessibilityNotification.Announcement(String(localized: String.LocalizationValue(error.refreshMessageKey))).post()
+        }
+    }
+}
+
+extension TimetableError {
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .noConnection: "error_no_connection_title"
+        case .server: "error_server_title"
+        case .unexpectedData: "error_unexpected_data_title"
+        }
+    }
+
+    var messageKey: LocalizedStringKey {
+        switch self {
+        case .noConnection: "error_no_connection_message"
+        case .server: "error_server_message"
+        case .unexpectedData: "error_unexpected_data_message"
+        }
+    }
+
+    var refreshMessageKey: String {
+        switch self {
+        case .noConnection: "refresh_error_no_connection"
+        case .server: "refresh_error_server"
+        case .unexpectedData: "refresh_error_unexpected_data"
+        }
+    }
+}

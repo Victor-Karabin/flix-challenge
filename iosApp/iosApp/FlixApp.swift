@@ -13,7 +13,7 @@ struct FlixApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Text("app_name")
+            TimetableView()
         }
     }
 }
