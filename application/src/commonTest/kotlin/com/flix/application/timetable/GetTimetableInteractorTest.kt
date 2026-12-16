@@ -4,6 +4,7 @@ import com.flix.boundary.timetable.StationConfig
 import com.flix.boundary.timetable.TimetableSource
 import com.flix.model.timetable.Departure
 import com.flix.model.timetable.DepartureId
+import com.flix.model.timetable.DepartureTimes
 import com.flix.model.timetable.Direction
 import com.flix.model.timetable.LineCode
 import com.flix.model.timetable.Station
@@ -36,7 +37,7 @@ class GetTimetableInteractorTest {
                 id = DepartureId("fc25f72d-e8ff-48a0-ad27-1878e7e8b8dd"),
                 lineCode = LineCode("N160"),
                 direction = Direction("Trieste (Autostazione)"),
-                scheduledAt = Instant.parse("2026-03-05T16:00:00Z"),
+                times = DepartureTimes(scheduledAt = Instant.parse("2026-03-05T16:00:00Z")),
             ),
         ),
     )

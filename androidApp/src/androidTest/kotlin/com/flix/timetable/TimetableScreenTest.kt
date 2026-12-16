@@ -25,8 +25,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import com.flix.R
 import com.flix.presentation.timetable.DepartureItem
 import com.flix.presentation.timetable.DepartureTime
-import com.flix.presentation.timetable.RefreshError
-import com.flix.presentation.timetable.TimetableContent
+import com.flix.presentation.timetable.RefreshState
 import com.flix.presentation.timetable.TimetableError
 import com.flix.presentation.timetable.TimetableIntent
 import com.flix.presentation.timetable.TimetableUiState
@@ -45,8 +44,7 @@ class TimetableScreenTest {
         direction = "Trieste (Autostazione)",
         time = DepartureTime.OnTime(time = "21:30"),
     )
-    private val content =
-        TimetableUiState(content = TimetableContent.Departures(listOf(trieste)), isRefreshing = false, refreshError = null)
+    private val content = TimetableUiState.Departures(items = listOf(trieste), refresh = RefreshState.Idle)
 
     private val lateKyiv = DepartureItem(
         key = "id:ride-2",
@@ -59,18 +57,11 @@ class TimetableScreenTest {
         composeRule.setContent { TimetableScreen(state = state, onIntent = { intents += it }) }
     }
 
-    private fun errorState(error: TimetableError) =
-        TimetableUiState(content = TimetableContent.Error(error), isRefreshing = false, refreshError = null)
+    private fun errorState(error: TimetableError) = TimetableUiState.Error(error = error, isRefreshing = false)
 
     @Test
     fun missingValuesShowADash() {
-        show(
-            content
-                .copy(
-                    content = TimetableContent
-                        .Departures(listOf(DepartureItem(key = "index:0", lineCode = null, direction = null, time = null))),
-                ),
-        )
+        show(content.copy(items = listOf(DepartureItem(key = "index:0", lineCode = null, direction = null, time = null))))
 
         composeRule
             .onAllNodesWithText(string(R.string.value_missing))
@@ -79,7 +70,7 @@ class TimetableScreenTest {
 
     @Test
     fun lateRowShowsEstimatedTimeStruckScheduledTimeAndLateLabel() {
-        show(content.copy(content = TimetableContent.Departures(listOf(trieste, lateKyiv))))
+        show(content.copy(items = listOf(trieste, lateKyiv)))
 
         composeRule
             .onNodeWithText("16:33")
@@ -116,7 +107,7 @@ class TimetableScreenTest {
 
     @Test
     fun emptyShowsTheEmptyMessage() {
-        show(content.copy(content = TimetableContent.Empty))
+        show(TimetableUiState.Empty(refresh = RefreshState.Idle))
 
         composeRule
             .onNodeWithText(string(R.string.timetable_empty_title))
@@ -129,7 +120,7 @@ class TimetableScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun emptyOffersARefreshActionThatSendsRefreshIntent() {
-        show(content.copy(content = TimetableContent.Empty))
+        show(TimetableUiState.Empty(refresh = RefreshState.Idle))
         val refresh = string(R.string.action_refresh)
         val hasRefreshAction = SemanticsMatcher("has custom action $refresh") { node ->
             node.config
@@ -196,7 +187,7 @@ class TimetableScreenTest {
 
     @Test
     fun refreshErrorKeepsTheListAndShowsItsMessage() {
-        var state by mutableStateOf(content.copy(refreshError = RefreshError(error = TimetableError.NoConnection, id = 0)))
+        var state by mutableStateOf(content.copy(refresh = RefreshState.Failed(error = TimetableError.NoConnection, id = 0)))
         composeRule.setContent { TimetableScreen(state = state, onIntent = { intents += it }) }
         val expected = mapOf(
             TimetableError.NoConnection to R.string.refresh_error_no_connection,
@@ -205,7 +196,7 @@ class TimetableScreenTest {
         )
 
         expected.forEach { (error, message) ->
-            state = content.copy(refreshError = RefreshError(error = error, id = 0))
+            state = content.copy(refresh = RefreshState.Failed(error = error, id = 0))
             composeRule
                 .onNodeWithText(string(message))
                 .assertIsDisplayed()
@@ -217,7 +208,7 @@ class TimetableScreenTest {
 
     @Test
     fun refreshErrorRetrySendsRetryIntent() {
-        show(content.copy(refreshError = RefreshError(error = TimetableError.Server, id = 0)))
+        show(content.copy(refresh = RefreshState.Failed(error = TimetableError.Server, id = 0)))
 
         composeRule
             .onNodeWithTag(TimetableTags.REFRESH_ERROR_RETRY)
@@ -228,7 +219,7 @@ class TimetableScreenTest {
 
     @Test
     fun refreshErrorDismissSendsDismissIntentAndKeepsTheList() {
-        show(content.copy(refreshError = RefreshError(error = TimetableError.Server, id = 0)))
+        show(content.copy(refresh = RefreshState.Failed(error = TimetableError.Server, id = 0)))
 
         composeRule
             .onNodeWithContentDescription(string(R.string.refresh_error_dismiss))
@@ -243,7 +234,7 @@ class TimetableScreenTest {
 
     @Test
     fun refreshErrorOnEmptyKeepsEmptyAndShowsMessage() {
-        show(content.copy(content = TimetableContent.Empty, refreshError = RefreshError(error = TimetableError.Server, id = 0)))
+        show(TimetableUiState.Empty(refresh = RefreshState.Failed(error = TimetableError.Server, id = 0)))
 
         composeRule
             .onNodeWithText(string(R.string.timetable_empty_title))

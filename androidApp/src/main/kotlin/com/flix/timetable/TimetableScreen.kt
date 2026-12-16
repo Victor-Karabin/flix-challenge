@@ -17,8 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flix.R
-import com.flix.presentation.timetable.RefreshError
-import com.flix.presentation.timetable.TimetableContent
+import com.flix.presentation.timetable.RefreshState
 import com.flix.presentation.timetable.TimetableIntent
 import com.flix.presentation.timetable.TimetableUiState
 import com.flix.presentation.timetable.TimetableViewModel
@@ -53,7 +52,7 @@ internal fun TimetableScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     RefreshErrorSnackbarEffect(
-        refreshError = state.refreshError,
+        refreshFailure = state.refreshFailure,
         snackbarHostState = snackbarHostState,
         onIntent = onIntent,
     )
@@ -72,36 +71,34 @@ internal fun TimetableScreen(
             }
         },
     ) { padding ->
-        val content = state.content
-
-        if (content is TimetableContent.Loading) {
+        if (state is TimetableUiState.Loading) {
             LoadingContent(modifier = Modifier.padding(padding))
         } else {
             PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
+                isRefreshing = state.isRefreshInProgress,
                 onRefresh = { onIntent(TimetableIntent.Refresh) },
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize(),
             ) {
-                when (content) {
-                    is TimetableContent.Departures -> {
+                when (state) {
+                    is TimetableUiState.Departures -> {
                         DepartureList(
-                            items = content.items.toImmutableList(),
+                            items = state.items.toImmutableList(),
                             onRefresh = { onIntent(TimetableIntent.Refresh) },
                         )
                     }
 
-                    TimetableContent.Empty -> EmptyContent(onRefresh = { onIntent(TimetableIntent.Refresh) })
+                    is TimetableUiState.Empty -> EmptyContent(onRefresh = { onIntent(TimetableIntent.Refresh) })
 
-                    is TimetableContent.Error -> {
+                    is TimetableUiState.Error -> {
                         ErrorContent(
-                            error = content.error,
+                            error = state.error,
                             onRetry = { onIntent(TimetableIntent.Retry) },
                         )
                     }
 
-                    TimetableContent.Loading -> Unit
+                    TimetableUiState.Loading -> Unit
                 }
             }
         }
@@ -110,15 +107,15 @@ internal fun TimetableScreen(
 
 @Composable
 private fun RefreshErrorSnackbarEffect(
-    refreshError: RefreshError?,
+    refreshFailure: RefreshState.Failed?,
     snackbarHostState: SnackbarHostState,
     onIntent: (TimetableIntent) -> Unit,
 ) {
-    val message = refreshError?.let { stringResource(it.error.refreshMessage()) }
+    val message = refreshFailure?.let { stringResource(it.error.refreshMessage()) }
     val retry = stringResource(R.string.action_retry)
     val currentOnIntent by rememberUpdatedState(onIntent)
 
-    LaunchedEffect(refreshError) {
+    LaunchedEffect(refreshFailure) {
         if (message == null) return@LaunchedEffect
 
         val result = snackbarHostState.showSnackbar(
@@ -134,3 +131,18 @@ private fun RefreshErrorSnackbarEffect(
         currentOnIntent(intent)
     }
 }
+
+private val TimetableUiState.isRefreshInProgress: Boolean
+    get() = when (this) {
+        is TimetableUiState.Departures -> refresh == RefreshState.Running
+        is TimetableUiState.Empty -> refresh == RefreshState.Running
+        is TimetableUiState.Error -> isRefreshing
+        TimetableUiState.Loading -> false
+    }
+
+private val TimetableUiState.refreshFailure: RefreshState.Failed?
+    get() = when (this) {
+        is TimetableUiState.Departures -> refresh as? RefreshState.Failed
+        is TimetableUiState.Empty -> refresh as? RefreshState.Failed
+        is TimetableUiState.Error, TimetableUiState.Loading -> null
+    }

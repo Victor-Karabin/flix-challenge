@@ -3,6 +3,7 @@ package com.flix.testing.timetable
 import com.flix.boundary.timetable.TimetableSource
 import com.flix.model.timetable.Departure
 import com.flix.model.timetable.DepartureId
+import com.flix.model.timetable.DepartureTimes
 import com.flix.model.timetable.Direction
 import com.flix.model.timetable.LineCode
 import com.flix.model.timetable.Station
@@ -76,8 +77,7 @@ internal class ScenarioTimetableSource(val scenario: TimetableScenario) : Timeta
             id = DepartureId(id),
             lineCode = lineCode?.let(::LineCode),
             direction = direction?.let(::Direction),
-            scheduledAt = scheduledAt?.let(Instant::parse),
-            estimatedAt = estimatedAt?.let(Instant::parse),
+            times = scheduledAt?.let { DepartureTimes(scheduledAt = Instant.parse(it), estimatedAt = estimatedAt?.let(Instant::parse)) },
         )
 
         val contentDepartures = listOf(

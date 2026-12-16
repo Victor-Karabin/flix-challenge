@@ -95,3 +95,5 @@ iosApp         SwiftUI views, XCUITest
 
 - The API key is embedded in the app binaries, as the specification requires a constant key.
 - A wrong device clock gives a wrong time window.
+- On the night the clocks go back, a bus late into the repeated hour can show the same time
+  twice: a red estimated 02:30 over a struck scheduled 02:30, one hour apart.

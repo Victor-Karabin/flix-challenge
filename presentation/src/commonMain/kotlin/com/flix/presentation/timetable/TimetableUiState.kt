@@ -3,42 +3,42 @@ package com.flix.presentation.timetable
 import androidx.compose.runtime.Immutable
 
 @Immutable
-data class TimetableUiState(
-    val content: TimetableContent,
-    val isRefreshing: Boolean,
-    val refreshError: RefreshError?,
-) {
-    companion object {
-        val Initial = TimetableUiState(
-            content = TimetableContent.Loading,
-            isRefreshing = false,
-            refreshError = null,
-        )
-    }
+sealed interface TimetableUiState {
+    @Immutable
+    data object Loading : TimetableUiState
+
+    @Immutable
+    data class Departures(
+        val items: List<DepartureItem>,
+        val refresh: RefreshState,
+    ) : TimetableUiState
+
+    @Immutable
+    data class Empty(val refresh: RefreshState) : TimetableUiState
+
+    @Immutable
+    data class Error(
+        val error: TimetableError,
+        val isRefreshing: Boolean,
+    ) : TimetableUiState
 }
 
 @Immutable
-sealed interface TimetableContent {
+sealed interface RefreshState {
     @Immutable
-    data object Loading : TimetableContent
+    data object Idle : RefreshState
 
     @Immutable
-    data class Departures(val items: List<DepartureItem>) : TimetableContent
+    data object Running : RefreshState
 
     @Immutable
-    data object Empty : TimetableContent
-
-    @Immutable
-    data class Error(val error: TimetableError) : TimetableContent
+    data class Failed(
+        val error: TimetableError,
+        val id: Int,
+    ) : RefreshState
 }
 
 enum class TimetableError { NoConnection, Server, UnexpectedData }
-
-@Immutable
-data class RefreshError(
-    val error: TimetableError,
-    val id: Int,
-)
 
 @Immutable
 data class DepartureItem(

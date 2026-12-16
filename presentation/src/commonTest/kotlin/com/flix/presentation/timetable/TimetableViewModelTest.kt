@@ -19,8 +19,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimetableViewModelTest {
@@ -46,6 +46,8 @@ class TimetableViewModelTest {
 
     private val state get() = viewModel.state.value
 
+    private fun refreshFailure() = assertIs<RefreshState.Failed>(assertIs<TimetableUiState.Departures>(state).refresh)
+
     private fun TestScope.load(result: TimetableResult) {
         viewModel.onIntent(TimetableIntent.Load)
         runCurrent()
@@ -62,8 +64,7 @@ class TimetableViewModelTest {
 
     @Test
     fun `initial state is loading`() {
-        assertEquals(expected = TimetableUiState.Initial, actual = state)
-        assertEquals(expected = LOADING, actual = TimetableUiState.Initial)
+        assertEquals(expected = LOADING, actual = state)
     }
 
     @Test
@@ -78,7 +79,7 @@ class TimetableViewModelTest {
         load(success())
 
         assertEquals(
-            expected = TimetableUiState(content = TimetableContent.Empty, isRefreshing = false, refreshError = null),
+            expected = TimetableUiState.Empty(refresh = RefreshState.Idle),
             actual = state,
         )
     }
@@ -163,7 +164,7 @@ class TimetableViewModelTest {
 
         viewModel.onIntent(TimetableIntent.Refresh)
 
-        assertTrue(state.isRefreshing)
+        assertEquals(expected = TRIESTE_CONTENT.copy(refresh = RefreshState.Running), actual = state)
     }
 
     @Test
@@ -173,7 +174,7 @@ class TimetableViewModelTest {
         viewModel.onIntent(TimetableIntent.Refresh)
         runCurrent()
 
-        assertEquals(expected = TRIESTE_CONTENT.copy(isRefreshing = true), actual = state)
+        assertEquals(expected = TRIESTE_CONTENT.copy(refresh = RefreshState.Running), actual = state)
     }
 
     @Test
@@ -192,7 +193,7 @@ class TimetableViewModelTest {
         refresh(failure(TimetableFailure.NoConnection))
 
         assertEquals(
-            expected = TRIESTE_CONTENT.copy(refreshError = RefreshError(error = TimetableError.NoConnection, id = 0)),
+            expected = TRIESTE_CONTENT.copy(refresh = RefreshState.Failed(error = TimetableError.NoConnection, id = 0)),
             actual = state,
         )
     }
@@ -204,11 +205,7 @@ class TimetableViewModelTest {
         refresh(failure(TimetableFailure.Server))
 
         assertEquals(
-            expected = TimetableUiState(
-                content = TimetableContent.Empty,
-                isRefreshing = false,
-                refreshError = RefreshError(error = TimetableError.Server, id = 0),
-            ),
+            expected = TimetableUiState.Empty(refresh = RefreshState.Failed(error = TimetableError.Server, id = 0)),
             actual = state,
         )
     }
@@ -217,15 +214,15 @@ class TimetableViewModelTest {
     fun `consecutive refresh failures have distinct identities`() = runTest(dispatcher) {
         load(success(departure()))
         refresh(failure(TimetableFailure.Server))
-        val first = state
+        val first = refreshFailure()
 
         viewModel.onIntent(TimetableIntent.Retry)
         runCurrent()
         getTimetable.complete(failure(TimetableFailure.Server))
         runCurrent()
 
-        assertEquals(expected = first.refreshError?.error, actual = state.refreshError?.error)
-        assertNotEquals(illegal = first, actual = state)
+        assertEquals(expected = first.error, actual = refreshFailure().error)
+        assertNotEquals(illegal = first, actual = refreshFailure())
     }
 
     @Test
@@ -239,13 +236,23 @@ class TimetableViewModelTest {
     }
 
     @Test
+    fun `dismissing while refreshing keeps refreshing`() = runTest(dispatcher) {
+        load(success(departure()))
+        viewModel.onIntent(TimetableIntent.Refresh)
+
+        viewModel.onIntent(TimetableIntent.DismissRefreshError)
+
+        assertEquals(expected = TRIESTE_CONTENT.copy(refresh = RefreshState.Running), actual = state)
+    }
+
+    @Test
     fun `retry after a failed refresh refreshes and keeps content`() = runTest(dispatcher) {
         load(success(departure()))
         refresh(failure(TimetableFailure.Server))
 
         viewModel.onIntent(TimetableIntent.Retry)
 
-        assertEquals(expected = TRIESTE_CONTENT.copy(isRefreshing = true), actual = state)
+        assertEquals(expected = TRIESTE_CONTENT.copy(refresh = RefreshState.Running), actual = state)
         runCurrent()
         getTimetable.complete(success(HAMBURG))
         runCurrent()
@@ -262,7 +269,7 @@ class TimetableViewModelTest {
         runCurrent()
 
         assertEquals(expected = 2, actual = getTimetable.calls)
-        assertEquals(expected = TRIESTE_CONTENT.copy(isRefreshing = true), actual = state)
+        assertEquals(expected = TRIESTE_CONTENT.copy(refresh = RefreshState.Running), actual = state)
         getTimetable.complete(success(HAMBURG))
         runCurrent()
         assertEquals(expected = HAMBURG_CONTENT, actual = state)
@@ -303,6 +310,87 @@ class TimetableViewModelTest {
         refresh(failure(TimetableFailure.NoConnection))
 
         assertEquals(expected = errorState(TimetableError.NoConnection), actual = state)
+    }
+
+    @Test
+    fun `refresh success from error shows content`() = runTest(dispatcher) {
+        load(failure(TimetableFailure.Server))
+
+        refresh(success(departure()))
+
+        assertEquals(expected = TRIESTE_CONTENT, actual = state)
+    }
+
+    @Test
+    fun `retry while error is refreshing starts no second request`() = runTest(dispatcher) {
+        load(failure(TimetableFailure.Server))
+        viewModel.onIntent(TimetableIntent.Refresh)
+        runCurrent()
+
+        viewModel.onIntent(TimetableIntent.Retry)
+        runCurrent()
+
+        assertEquals(expected = 2, actual = getTimetable.calls)
+        assertEquals(
+            expected = errorState(TimetableError.Server)
+                .copy(isRefreshing = true),
+            actual = state,
+        )
+    }
+
+    @Test
+    fun `refresh while error is refreshing starts no second request`() = runTest(dispatcher) {
+        load(failure(TimetableFailure.Server))
+        viewModel.onIntent(TimetableIntent.Refresh)
+        runCurrent()
+
+        viewModel.onIntent(TimetableIntent.Refresh)
+        runCurrent()
+
+        assertEquals(expected = 2, actual = getTimetable.calls)
+        assertEquals(
+            expected = errorState(TimetableError.Server)
+                .copy(isRefreshing = true),
+            actual = state,
+        )
+    }
+
+    @Test
+    fun `refresh success from empty shows content`() = runTest(dispatcher) {
+        load(success())
+
+        viewModel.onIntent(TimetableIntent.Refresh)
+
+        assertEquals(expected = TimetableUiState.Empty(refresh = RefreshState.Running), actual = state)
+        runCurrent()
+        getTimetable.complete(success(departure()))
+        runCurrent()
+        assertEquals(expected = TRIESTE_CONTENT, actual = state)
+    }
+
+    @Test
+    fun `retry after a failed refresh while empty refreshes and keeps empty`() = runTest(dispatcher) {
+        load(success())
+        refresh(failure(TimetableFailure.Server))
+
+        viewModel.onIntent(TimetableIntent.Retry)
+
+        assertEquals(expected = TimetableUiState.Empty(refresh = RefreshState.Running), actual = state)
+        runCurrent()
+        getTimetable.complete(success())
+        runCurrent()
+        assertEquals(expected = TimetableUiState.Empty(refresh = RefreshState.Idle), actual = state)
+        assertEquals(expected = 3, actual = getTimetable.calls)
+    }
+
+    @Test
+    fun `dismissing the refresh error while empty keeps empty`() = runTest(dispatcher) {
+        load(success())
+        refresh(failure(TimetableFailure.Server))
+
+        viewModel.onIntent(TimetableIntent.DismissRefreshError)
+
+        assertEquals(expected = TimetableUiState.Empty(refresh = RefreshState.Idle), actual = state)
     }
 
     @Test

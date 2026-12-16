@@ -8,15 +8,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.flix.presentation.timetable.DepartureItem
 import com.flix.presentation.timetable.DepartureTime
-import com.flix.presentation.timetable.RefreshError
-import com.flix.presentation.timetable.TimetableContent
+import com.flix.presentation.timetable.RefreshState
 import com.flix.presentation.timetable.TimetableError
 import com.flix.presentation.timetable.TimetableUiState
 import com.flix.ui.FlixTheme
 
 private class TimetableStateProvider : PreviewParameterProvider<TimetableUiState> {
-    private val departures = TimetableContent.Departures(
-        listOf(
+    private val departures = TimetableUiState.Departures(
+        items = listOf(
             DepartureItem(
                 key = "id:1",
                 lineCode = "N160",
@@ -32,20 +31,20 @@ private class TimetableStateProvider : PreviewParameterProvider<TimetableUiState
             DepartureItem(key = "id:3", lineCode = "060", direction = "Hamburg ZOB", time = DepartureTime.OnTime(time = "00:15")),
             DepartureItem(key = "index:3", lineCode = null, direction = null, time = null),
         ),
+        refresh = RefreshState.Idle,
     )
 
-    private fun error(error: TimetableError) =
-        TimetableUiState(content = TimetableContent.Error(error), isRefreshing = false, refreshError = null)
+    private fun error(error: TimetableError) = TimetableUiState.Error(error = error, isRefreshing = false)
 
     override val values: Sequence<TimetableUiState> = sequenceOf(
-        TimetableUiState.Initial,
-        TimetableUiState(content = departures, isRefreshing = false, refreshError = null),
-        TimetableUiState(content = TimetableContent.Empty, isRefreshing = false, refreshError = null),
+        TimetableUiState.Loading,
+        departures,
+        TimetableUiState.Empty(refresh = RefreshState.Idle),
         error(TimetableError.NoConnection),
         error(TimetableError.Server),
         error(TimetableError.UnexpectedData),
-        TimetableUiState(content = departures, isRefreshing = true, refreshError = null),
-        TimetableUiState(content = departures, isRefreshing = false, refreshError = RefreshError(error = TimetableError.Server, id = 0)),
+        departures.copy(refresh = RefreshState.Running),
+        departures.copy(refresh = RefreshState.Failed(error = TimetableError.Server, id = 0)),
     )
 }
 

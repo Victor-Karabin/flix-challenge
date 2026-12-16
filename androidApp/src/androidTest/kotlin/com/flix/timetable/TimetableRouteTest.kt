@@ -10,6 +10,7 @@ import com.flix.R
 import com.flix.interactors.timetable.GetTimetableUseCase
 import com.flix.model.timetable.Departure
 import com.flix.model.timetable.DepartureId
+import com.flix.model.timetable.DepartureTimes
 import com.flix.model.timetable.Direction
 import com.flix.model.timetable.LineCode
 import com.flix.model.timetable.Station
@@ -42,7 +43,7 @@ class TimetableRouteTest {
                         id = DepartureId("ride-1"),
                         lineCode = LineCode("N160"),
                         direction = Direction("Trieste (Autostazione)"),
-                        scheduledAt = Instant.parse("2026-03-05T16:00:00Z"),
+                        times = DepartureTimes(scheduledAt = Instant.parse("2026-03-05T16:00:00Z")),
                     ),
                 ),
             ),

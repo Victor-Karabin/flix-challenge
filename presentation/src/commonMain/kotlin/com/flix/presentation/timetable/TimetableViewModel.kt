@@ -12,11 +12,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class TimetableViewModel(private val getTimetable: GetTimetableUseCase) : ViewModel() {
-    private val mutableState = MutableStateFlow(TimetableUiState.Initial)
+    private val mutableState = MutableStateFlow<TimetableUiState>(TimetableUiState.Loading)
     val state: StateFlow<TimetableUiState> = mutableState.asStateFlow()
 
     private var loadJob: Job? = null
-    private var loadStarted = false
     private var failedRefreshes = 0
 
     private val isLoading: Boolean get() = loadJob?.isActive == true
@@ -31,13 +30,14 @@ class TimetableViewModel(private val getTimetable: GetTimetableUseCase) : ViewMo
     }
 
     private fun dismissRefreshError() {
-        mutableState.update { it.copy(refreshError = null) }
+        mutableState.update { state ->
+            if (state.refreshState is RefreshState.Failed) state.withRefresh(RefreshState.Idle) else state
+        }
     }
 
     private fun load() {
-        if (loadStarted) return
+        if (loadJob != null) return
 
-        loadStarted = true
         launchLoad()
     }
 
@@ -47,25 +47,30 @@ class TimetableViewModel(private val getTimetable: GetTimetableUseCase) : ViewMo
         val current = mutableState.value
 
         when {
-            current.content is TimetableContent.Error -> {
-                mutableState.value = TimetableUiState.Initial
+            current is TimetableUiState.Error -> {
+                mutableState.value = TimetableUiState.Loading
                 launchLoad()
             }
 
-            current.refreshError != null -> refresh()
+            current.refreshState is RefreshState.Failed -> refresh()
         }
     }
 
     private fun refresh() {
-        if (isLoading || mutableState.value.content is TimetableContent.Loading) return
+        if (isLoading || mutableState.value is TimetableUiState.Loading) return
 
-        mutableState.update { it.copy(isRefreshing = true, refreshError = null) }
+        mutableState.update { state ->
+            if (state is TimetableUiState.Error) {
+                state.copy(isRefreshing = true)
+            } else {
+                state.withRefresh(RefreshState.Running)
+            }
+        }
 
         launchLoad()
     }
 
     private fun launchLoad() {
-        loadStarted = true
         loadJob = viewModelScope.launch {
             val result = getTimetable()
             val refreshErrorId = if (result is TimetableResult.Failure) failedRefreshes++ else failedRefreshes
@@ -79,29 +84,29 @@ class TimetableViewModel(private val getTimetable: GetTimetableUseCase) : ViewMo
         result: TimetableResult,
         refreshErrorId: Int,
     ): TimetableUiState = when (result) {
-        is TimetableResult.Success -> {
-            TimetableUiState(
-                content = TimetableUiMapper.content(result.timetable),
-                isRefreshing = false,
-                refreshError = null,
-            )
-        }
+        is TimetableResult.Success -> TimetableUiMapper.state(result.timetable)
 
         is TimetableResult.Failure -> {
             val error = TimetableUiMapper.error(result.failure)
 
-            if (current.content is TimetableContent.Departures || current.content is TimetableContent.Empty) {
-                current.copy(
-                    isRefreshing = false,
-                    refreshError = RefreshError(error = error, id = refreshErrorId),
-                )
+            if (current.refreshState != null) {
+                current.withRefresh(RefreshState.Failed(error = error, id = refreshErrorId))
             } else {
-                TimetableUiState(
-                    content = TimetableContent.Error(error),
-                    isRefreshing = false,
-                    refreshError = null,
-                )
+                TimetableUiState.Error(error = error, isRefreshing = false)
             }
         }
+    }
+
+    private val TimetableUiState.refreshState: RefreshState?
+        get() = when (this) {
+            is TimetableUiState.Departures -> refresh
+            is TimetableUiState.Empty -> refresh
+            TimetableUiState.Loading, is TimetableUiState.Error -> null
+        }
+
+    private fun TimetableUiState.withRefresh(refresh: RefreshState): TimetableUiState = when (this) {
+        is TimetableUiState.Departures -> copy(refresh = refresh)
+        is TimetableUiState.Empty -> copy(refresh = refresh)
+        TimetableUiState.Loading, is TimetableUiState.Error -> this
     }
 }

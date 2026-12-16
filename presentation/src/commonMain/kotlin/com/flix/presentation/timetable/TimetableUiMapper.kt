@@ -1,6 +1,7 @@
 package com.flix.presentation.timetable
 
 import com.flix.model.timetable.Departure
+import com.flix.model.timetable.DepartureTimes
 import com.flix.model.timetable.Timetable
 import com.flix.model.timetable.TimetableFailure
 import kotlinx.collections.immutable.toPersistentList
@@ -16,14 +17,14 @@ internal object TimetableUiMapper {
         minute()
     }
 
-    fun content(timetable: Timetable): TimetableContent {
+    fun state(timetable: Timetable): TimetableUiState {
         val zone = timetable.station.timeZone
 
         return if (timetable.departures.isEmpty()) {
-            TimetableContent.Empty
+            TimetableUiState.Empty(refresh = RefreshState.Idle)
         } else {
-            TimetableContent.Departures(
-                timetable.departures
+            TimetableUiState.Departures(
+                items = timetable.departures
                     .mapIndexed { index, departure ->
                         item(
                             departure = departure,
@@ -31,6 +32,7 @@ internal object TimetableUiMapper {
                             zone = zone,
                         )
                     }.toPersistentList(),
+                refresh = RefreshState.Idle,
             )
         }
     }
@@ -43,22 +45,23 @@ internal object TimetableUiMapper {
         key = departure.id?.let { "id:${it.value}" } ?: "index:$index",
         lineCode = departure.lineCode?.value,
         direction = departure.direction?.value,
-        time = time(
-            departure = departure,
-            zone = zone,
-        ),
+        time = departure.times?.let {
+            time(
+                times = it,
+                zone = zone,
+            )
+        },
     )
 
     private fun time(
-        departure: Departure,
+        times: DepartureTimes,
         zone: TimeZone,
-    ): DepartureTime? {
-        val scheduled = departure.scheduledTimeAt(zone)?.format(departureTimeFormat) ?: return null
-        val estimated = departure.timeAt(zone)?.format(departureTimeFormat)
+    ): DepartureTime {
+        val scheduled = times.scheduledTimeAt(zone).format(departureTimeFormat)
 
-        return if (departure.isLateAt(zone) && estimated != null) {
+        return if (times.isLateAt(zone)) {
             DepartureTime.Late(
-                estimated = estimated,
+                estimated = times.timeAt(zone).format(departureTimeFormat),
                 scheduled = scheduled,
             )
         } else {

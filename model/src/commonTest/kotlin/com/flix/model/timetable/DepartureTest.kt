@@ -5,7 +5,6 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -14,17 +13,10 @@ class DepartureTest {
     private val newYork = TimeZone.of("America/New_York")
     private val kolkata = TimeZone.of("Asia/Kolkata")
 
-    private fun departureAt(instant: String?) = Departure(
-        id = DepartureId("ride"),
-        lineCode = LineCode("N160"),
-        direction = Direction("Trieste (Autostazione)"),
-        scheduledAt = instant?.let(Instant::parse),
-    )
-
     private fun departureAt(
-        scheduled: String?,
-        estimated: String?,
-    ) = departureAt(scheduled).copy(estimatedAt = estimated?.let(Instant::parse))
+        scheduled: String,
+        estimated: String? = null,
+    ) = DepartureTimes(scheduledAt = Instant.parse(scheduled), estimatedAt = estimated?.let(Instant::parse))
 
     @Test
     fun `time at Berlin in winter is UTC plus one`() {
@@ -114,18 +106,17 @@ class DepartureTest {
     }
 
     @Test
-    fun `missing scheduled time gives no time`() {
-        assertNull(
-            departureAt(null)
-                .timeAt(berlin),
-        )
+    fun `departure with no shown field is blank`() {
+        val departure = Departure(id = DepartureId("ride"), lineCode = null, direction = null, times = null)
+
+        assertTrue(departure.isBlank)
     }
 
     @Test
-    fun `departure with no shown field is blank`() {
-        val departure = Departure(id = DepartureId("ride"), lineCode = null, direction = null, scheduledAt = null)
+    fun `departure with only a time is not blank`() {
+        val departure = Departure(id = null, lineCode = null, direction = null, times = departureAt("2026-03-05T16:00:00Z"))
 
-        assertTrue(departure.isBlank)
+        assertFalse(departure.isBlank)
     }
 
     @Test
@@ -183,15 +174,5 @@ class DepartureTest {
 
         assertFalse(departure.isLateAt(berlin))
         assertEquals(expected = LocalTime(hour = 13, minute = 40), actual = departure.timeAt(berlin))
-    }
-
-    @Test
-    fun `estimate without scheduled time is not late and gives no time`() {
-        val departure = departureAt(scheduled = null, estimated = "2026-12-14T15:33:00Z")
-
-        assertFalse(departure.isLateAt(berlin))
-        assertNull(departure.departsAt(berlin))
-        assertNull(departure.timeAt(berlin))
-        assertNull(departure.scheduledTimeAt(berlin))
     }
 }

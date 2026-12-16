@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.flix.boundary.timetable.StationConfig
 import com.flix.model.timetable.Departure
 import com.flix.model.timetable.DepartureId
+import com.flix.model.timetable.DepartureTimes
 import com.flix.model.timetable.Direction
 import com.flix.model.timetable.LineCode
 import com.flix.model.timetable.Station
@@ -82,16 +83,24 @@ internal class TimetableMapper(
             ?.direction
             .nonBlank()
             ?.let(::Direction),
-        scheduledAt = status
-            ?.scheduledTimestamp
+        times = status?.toDepartureTimes(),
+    )
+
+    private fun RideStatusDto.toDepartureTimes(): DepartureTimes? {
+        val scheduledAt = scheduledTimestamp
             .nonBlank()
-            ?.let { instantOrNull(text = it, field = "Scheduled timestamp") },
-        estimatedAt = status
-            ?.deviation
+            ?.let { instantOrNull(text = it, field = "Scheduled timestamp") }
+        val estimatedAt = deviation
             ?.deviationTimestamp
             .nonBlank()
-            ?.let { instantOrNull(text = it, field = "Deviation timestamp") },
-    )
+            ?.let { instantOrNull(text = it, field = "Deviation timestamp") }
+
+        if (scheduledAt == null && estimatedAt != null) {
+            logger.d { "Deviation timestamp dropped: no scheduled timestamp" }
+        }
+
+        return scheduledAt?.let { DepartureTimes(scheduledAt = it, estimatedAt = estimatedAt) }
+    }
 
     private fun instantOrNull(
         text: String,
@@ -146,7 +155,7 @@ internal class TimetableMapper(
         val shown = timetable.departures
         val lineCode = shown.count { it.lineCode == null }
         val direction = shown.count { it.direction == null }
-        val time = shown.count { it.scheduledAt == null }
+        val time = shown.count { it.times == null }
         if (lineCode + direction + time > 0) {
             logger.w { "Rides with missing fields: lineCode=$lineCode, direction=$direction, time=$time" }
         }

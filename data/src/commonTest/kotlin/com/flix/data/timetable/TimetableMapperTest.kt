@@ -5,6 +5,7 @@ import com.flix.data.timetable.fixtures.SPEC_EXAMPLE_RESPONSE
 import com.flix.data.timetable.fixtures.TRIMMED_REAL_DEPARTURES_RESPONSE
 import com.flix.model.timetable.Departure
 import com.flix.model.timetable.DepartureId
+import com.flix.model.timetable.DepartureTimes
 import com.flix.model.timetable.Direction
 import com.flix.model.timetable.LineCode
 import com.flix.model.timetable.Station
@@ -80,8 +81,7 @@ class TimetableMapperTest {
         id = id?.let(::DepartureId),
         lineCode = code?.let(::LineCode),
         direction = direction?.let(::Direction),
-        scheduledAt = at?.let(Instant::parse),
-        estimatedAt = estimated?.let(Instant::parse),
+        times = at?.let { DepartureTimes(scheduledAt = Instant.parse(it), estimatedAt = estimated?.let(Instant::parse)) },
     )
 
     private fun lateDeviation(timestamp: String = "2026-03-05T18:45:00Z") =
@@ -135,13 +135,13 @@ class TimetableMapperTest {
         assertEquals(
             expected = listOf("N3216", "144", "1322", "N3217"),
             actual = timetable.departures
-                .filter { it.isLateAt(berlin) }
+                .filter { it.times?.isLateAt(berlin) == true }
                 .map { it.lineCode?.value },
         )
         assertEquals(
             expected = listOf("057", "050", "1327", "N132"),
             actual = timetable.departures
-                .filter { it.estimatedAt == null }
+                .filter { it.times?.estimatedAt == null }
                 .map { it.lineCode?.value },
         )
     }
@@ -203,12 +203,19 @@ class TimetableMapperTest {
     }
 
     @Test
-    fun `estimate without scheduled time keeps the ride last without time`() {
+    fun `estimate without scheduled time keeps the ride last without time and logs the dropped estimate`() {
         val timetable = timetableOf(body(ride(id = "a", at = null, deviation = lateDeviation()), ride(id = "b")))
 
         assertEquals(
-            expected = listOf(departure(id = "b"), departure(id = "a", at = null, estimated = "2026-03-05T18:45:00Z")),
+            expected = listOf(departure(id = "b"), departure(id = "a", at = null)),
             actual = timetable.departures,
+        )
+        assertEquals(
+            expected = 1,
+            actual = logs
+                .messages(Severity.Debug)
+                .count { "Deviation timestamp dropped" in it },
+            message = logs.entries.toString(),
         )
     }
 

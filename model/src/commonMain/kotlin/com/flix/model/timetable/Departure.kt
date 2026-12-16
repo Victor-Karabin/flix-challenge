@@ -11,22 +11,22 @@ data class Departure(
     val id: DepartureId?,
     val lineCode: LineCode?,
     val direction: Direction?,
-    val scheduledAt: Instant?,
+    val times: DepartureTimes?,
+) {
+    val isBlank: Boolean get() = lineCode == null && direction == null && times == null
+}
+
+data class DepartureTimes(
+    val scheduledAt: Instant,
     val estimatedAt: Instant? = null,
 ) {
-    fun isLateAt(zone: TimeZone): Boolean {
-        val scheduled = scheduledAt
-        val estimated = estimatedAt
-        return scheduled != null && estimated != null && estimated.minuteAt(zone) > scheduled.minuteAt(zone)
-    }
+    fun isLateAt(zone: TimeZone): Boolean = estimatedAt != null && estimatedAt.minuteAt(zone) > scheduledAt.minuteAt(zone)
 
-    fun departsAt(zone: TimeZone): Instant? = if (isLateAt(zone)) estimatedAt else scheduledAt
+    fun departsAt(zone: TimeZone): Instant = estimatedAt?.takeIf { isLateAt(zone) } ?: scheduledAt
 
-    fun timeAt(zone: TimeZone): LocalTime? = departsAt(zone)?.toLocalDateTime(zone)?.time
+    fun timeAt(zone: TimeZone): LocalTime = departsAt(zone).toLocalDateTime(zone).time
 
-    fun scheduledTimeAt(zone: TimeZone): LocalTime? = scheduledAt?.toLocalDateTime(zone)?.time
-
-    val isBlank: Boolean get() = lineCode == null && direction == null && scheduledAt == null
+    fun scheduledTimeAt(zone: TimeZone): LocalTime = scheduledAt.toLocalDateTime(zone).time
 
     private fun Instant.minuteAt(zone: TimeZone): Instant {
         val local = toLocalDateTime(zone)

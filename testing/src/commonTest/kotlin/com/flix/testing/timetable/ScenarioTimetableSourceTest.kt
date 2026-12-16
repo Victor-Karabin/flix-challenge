@@ -111,7 +111,7 @@ class ScenarioTimetableSourceTest {
         assertEquals(
             expected = listOf("N171"),
             actual = timetable.departures
-                .filter { it.isLateAt(timetable.station.timeZone) }
+                .filter { it.times?.isLateAt(timetable.station.timeZone) == true }
                 .map { it.lineCode?.value },
         )
     }

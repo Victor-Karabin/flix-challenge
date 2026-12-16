@@ -128,18 +128,11 @@ class TimetableUiMapperTest {
     }
 
     @Test
-    fun `estimate without scheduled time shows no time and is not late`() {
-        val item = TimetableUiMapper.item(departure = departure(at = null, estimated = "2026-03-05T16:30:00Z"), index = 0, zone = BERLIN)
-
-        assertEquals(expected = TRIESTE_ITEM.copy(time = null), actual = item)
-    }
-
-    @Test
     fun `content lists late departures by estimated time`() {
         val late = departure(id = "late", line = "N3207", at = "2026-03-05T15:00:00Z", estimated = "2026-03-05T16:15:00Z")
         val timetable = assertIs<TimetableResult.Success>(success(late, departure(), HAMBURG)).timetable
 
-        val content = assertIs<TimetableContent.Departures>(TimetableUiMapper.content(timetable))
+        val content = assertIs<TimetableUiState.Departures>(TimetableUiMapper.state(timetable))
 
         assertEquals(
             expected = listOf(

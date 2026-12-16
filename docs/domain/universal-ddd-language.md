@@ -20,21 +20,22 @@
 | Ride | The API's name for a departure; `data` only | — | `RideDto` |
 | Line code | The line's short code, e.g. `N160` | *line number* | `LineCode` |
 | Direction | Where the bus is heading | *destination* | `Direction` |
-| Scheduled time | The planned departure instant, UTC | *ETA* | `Departure.scheduledAt` |
-| Estimated time | The API's expected departure instant, UTC; may be missing | *delay*, *ETA* | `Departure.estimatedAt` |
-| Late | Estimated time in a later minute than the scheduled time, both read in the station's zone | *delayed* | `Departure.isLateAt(zone)`, `DepartureTime.Late` |
-| Departure time | The estimated time if late, else the scheduled time, in the station's zone, `HH:mm` | *local time* | `Departure.timeAt(zone)`, `DepartureItem.time` |
+| Departure times | A departure's scheduled time and optional estimated time; missing when there is no scheduled time | — | `Departure.times`, `DepartureTimes` |
+| Scheduled time | The planned departure instant, UTC | *ETA* | `DepartureTimes.scheduledAt` |
+| Estimated time | The API's expected departure instant, UTC; may be missing, never without a scheduled time | *delay*, *ETA* | `DepartureTimes.estimatedAt` |
+| Late | Estimated time in a later minute than the scheduled time, both read in the station's zone | *delayed* | `DepartureTimes.isLateAt(zone)`, `DepartureTime.Late` |
+| Departure time | The estimated time if late, else the scheduled time, in the station's zone, `HH:mm` | *local time* | `DepartureTimes.timeAt(zone)`, `DepartureItem.time` |
 | Time window | Now to now plus 2 hours | *range* | `TimeWindow` |
 | Timetable failure | No connection, server or unexpected data | *error code* | `TimetableFailure` |
 | Refresh | Load again on pull, keeping what is shown | *reload* | `TimetableIntent.Refresh` |
-| Refresh error | A failed refresh over shown content; dismissible, with Retry | — | `TimetableUiState.refreshError` |
+| Refresh error | A failed refresh over shown content; dismissible, with Retry | — | `RefreshState.Failed` |
 
 ## Entities
 
 | Entity | Identity | Behaviour |
 | --- | --- | --- |
 | Station | `StationId` | `timeZone` |
-| Departure | `DepartureId` | `isLateAt(zone)`, `departsAt(zone)`, `timeAt(zone)` |
+| Departure | `DepartureId` | `isBlank`; `times.isLateAt(zone)`, `times.departsAt(zone)`, `times.timeAt(zone)` |
 
 ## Aggregates
 
@@ -47,8 +48,8 @@
 | Policy | Rule | Code |
 | --- | --- | --- |
 | Time window | Starts now, ends 2 hours later | `TimeWindow.startingAt(now)` |
-| Station time | Scheduled or estimated instant converted to the station's zone | `Departure.timeAt(zone)` |
-| Late | Estimated `HH:mm` later than scheduled `HH:mm` in the station's zone; the same or an earlier minute is on time | `Departure.isLateAt(zone)` |
+| Station time | Scheduled or estimated instant converted to the station's zone | `DepartureTimes.timeAt(zone)` |
+| Late | Estimated `HH:mm` later than scheduled `HH:mm` in the station's zone; the same or an earlier minute is on time | `DepartureTimes.isLateAt(zone)` |
 
 ## Ports
 
@@ -69,15 +70,15 @@
 
 ## States
 
-| State | When |
-| --- | --- |
-| Loading | Nothing shown yet, a load is running |
-| Content | At least one departure |
-| Empty | No departures in the window |
-| Error: no connection | Offline or host unreachable |
-| Error: server | Error status or timeout |
-| Error: unexpected data | Unreadable response or no rides array |
-| Refreshing | Something is shown and a refresh is running |
+| State | When | Code |
+| --- | --- | --- |
+| Loading | Nothing shown yet, a load is running | `TimetableUiState.Loading` |
+| Content | At least one departure | `TimetableUiState.Departures` |
+| Empty | No departures in the window | `TimetableUiState.Empty` |
+| Error: no connection | Offline or host unreachable | `TimetableUiState.Error`, `TimetableError.NoConnection` |
+| Error: server | Error status or timeout | `TimetableUiState.Error`, `TimetableError.Server` |
+| Error: unexpected data | Unreadable response or no rides array | `TimetableUiState.Error`, `TimetableError.UnexpectedData` |
+| Refreshing | Something is shown and a refresh is running | `RefreshState.Running`, `TimetableUiState.Error.isRefreshing` |
 
 ## Edge Cases
 
@@ -92,6 +93,7 @@ Loading, data and time cases are covered by tests; screen cases are checked by h
   - Rides without a time — last
   - Late rides scheduled before the window — shown at their estimated time, also past the window
   - Missing, wrong-typed or unparsable estimate — on time
+  - Estimate without a scheduled time — dropped; the ride shows without a time
   - Rides with nothing to show — dropped
   - Duplicate ride ids — the first is kept
   - Missing or unknown station time zone — the default zone

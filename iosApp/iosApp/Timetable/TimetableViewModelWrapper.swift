@@ -26,7 +26,7 @@ final class TimetableViewModelWrapper: ObservableObject {
 
     func refresh() async {
         send(TimetableIntentRefresh.shared)
-        for await newState in owner.viewModel.state where !newState.isRefreshing {
+        for await newState in owner.viewModel.state where !newState.isRefreshInProgress {
             state = newState
             return
         }

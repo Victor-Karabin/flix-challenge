@@ -11,7 +11,7 @@ struct TimetableContentView: View {
         NavigationStack {
             content
                 .safeAreaInset(edge: .top) {
-                    if state.isRefreshing && !isPullRefreshing {
+                    if state.isRefreshInProgress && !isPullRefreshing {
                         ProgressView()
                             .padding()
                             .accessibilityLabel(Text("timetable_loading"))
@@ -23,13 +23,13 @@ struct TimetableContentView: View {
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(.dark, for: .navigationBar)
                 .safeAreaInset(edge: .bottom) {
-                    if let refreshError = state.refreshError {
+                    if let refreshFailure = state.refreshFailure {
                         RefreshErrorBanner(
-                            error: refreshError.error,
+                            error: refreshFailure.error,
                             retry: { send(TimetableIntentRetry.shared) },
                             dismiss: { send(TimetableIntentDismissRefreshError.shared) }
                         )
-                        .id(refreshError.id)
+                        .id(refreshFailure.id)
                     }
                 }
         }
@@ -53,7 +53,7 @@ struct TimetableContentView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch onEnum(of: state.content) {
+        switch onEnum(of: state) {
         case .loading:
             ProgressView()
                 .accessibilityLabel(Text("timetable_loading"))
@@ -128,6 +128,25 @@ private struct RefreshErrorBanner: View {
         .padding()
         .onAppear {
             AccessibilityNotification.Announcement(String(localized: String.LocalizationValue(error.refreshMessageKey))).post()
+        }
+    }
+}
+
+extension TimetableUiState {
+    var isRefreshInProgress: Bool {
+        switch onEnum(of: self) {
+        case .loading: false
+        case .departures(let departures): departures.refresh is RefreshStateRunning
+        case .empty(let empty): empty.refresh is RefreshStateRunning
+        case .error(let error): error.isRefreshing
+        }
+    }
+
+    var refreshFailure: RefreshStateFailed? {
+        switch onEnum(of: self) {
+        case .departures(let departures): departures.refresh as? RefreshStateFailed
+        case .empty(let empty): empty.refresh as? RefreshStateFailed
+        case .loading, .error: nil
         }
     }
 }
