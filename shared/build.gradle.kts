@@ -1,12 +1,11 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
+
 plugins {
     id("flix.kmp.library")
     id("co.touchlab.skie")
 }
 
 val exported = listOf(":presentation", ":interactors", ":model", ":common")
-val withFakes = providers
-    .gradleProperty("flix.fakes")
-    .orNull == "true"
 
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -15,7 +14,7 @@ kotlin {
             isStatic = true
             binaryOption("bundleId", "com.flix.shared")
             export(project(":presentation"))
-            if (withFakes) export(project(":testing"))
+            if (buildType == NativeBuildType.DEBUG) export(project(":testing"))
         }
     }
 
@@ -31,10 +30,8 @@ kotlin {
             )
             implementation(libs.koin.core)
         }
-        if (withFakes) {
-            iosMain.dependencies {
-                api(project(":testing"))
-            }
+        iosMain.dependencies {
+            api(project(":testing"))
         }
         iosTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
