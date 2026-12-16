@@ -250,6 +250,22 @@ class TimetableMapperTest {
     }
 
     @Test
+    fun `station id mismatch uses the default zone and logs a warning`() {
+        val other = "00000000-0000-0000-0000-000000000000"
+
+        val timetable = timetableOf(body(ride(), station = station(id = other, timezone = "Asia/Kolkata")))
+
+        assertEquals(expected = TEST_DEFAULT_ZONE, actual = timetable.station.timeZone)
+        assertEquals(
+            expected = 1,
+            actual = logs
+                .messages(Severity.Warn)
+                .count { other in it },
+            message = logs.entries.toString(),
+        )
+    }
+
+    @Test
     fun `missing rides array is unexpected data`() {
         val unexpected = TimetableResult.Failure(TimetableFailure.UnexpectedData)
 

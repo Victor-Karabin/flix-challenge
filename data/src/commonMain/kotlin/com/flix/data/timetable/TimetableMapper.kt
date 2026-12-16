@@ -100,10 +100,12 @@ internal class TimetableMapper(
         requested: StationId,
     ): Station {
         val responseId = dto?.id
-        if (responseId != null && responseId != requested.value) {
+        val isOtherStation = responseId != null && responseId != requested.value
+        if (isOtherStation) {
             logger.w { "Response station $responseId differs from requested ${requested.value}" }
         }
-        return Station(id = requested, name = dto?.name, timeZone = timeZoneOf(dto?.timezone))
+        val timeZone = if (isOtherStation) stationConfig.defaultTimeZone else timeZoneOf(dto?.timezone)
+        return Station(id = requested, name = dto?.name, timeZone = timeZone)
     }
 
     private fun timeZoneOf(raw: String?): TimeZone {
