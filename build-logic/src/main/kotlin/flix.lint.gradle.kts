@@ -20,6 +20,10 @@ configurations.matching { it.name == "detekt" }.configureEach {
     }
 }
 
+dependencies {
+    "detektPlugins"(catalog.findLibrary("compose-rules-detekt").get())
+}
+
 ktlint {
     version.set(catalog.findVersion("ktlint").get().requiredVersion)
     filter {

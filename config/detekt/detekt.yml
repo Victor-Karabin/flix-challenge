@@ -21,3 +21,7 @@ style:
     active: false
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview', 'PreviewLightDark', 'PreviewFontScale']
+
+Compose:
+  CompositionLocalAllowlist:
+    allowedCompositionLocals: ['LocalAppPalette']
