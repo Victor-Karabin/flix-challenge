@@ -8,7 +8,6 @@ kotlin {
             implementation(project(":model"))
             implementation(project(":boundary"))
             implementation(project(":interactors"))
-            implementation(project(":common"))
             implementation(
                 project.dependencies
                     .platform(libs.koin.bom),
